@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wasteland Match — A Post-Nuclear Puzzle Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#081208">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wasteland">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="crt" aria-hidden="true"></div>
+<main id="app">
+
+  <!-- TITLE -->
+  <section id="screen-title" class="screen active" aria-label="Title screen">
+    <div class="title-wrap">
+      <div class="title-emblem" id="title-emblem"></div>
+      <p class="eyebrow">ROBCO-STYLE TERMINAL // PROTOTYPE BUILD 0.1</p>
+      <h1 class="game-title">WASTELAND<br><span>MATCH</span></h1>
+      <p class="tagline">Match supplies. Fight Raiders and Super Mutants. Fight through 60 battles across 10 regions, from Vault 101 to the Mutant Citadel.</p>
+      <div class="title-icons" id="title-icons"></div>
+      <div class="btn-row">
+        <button class="btn primary" id="btn-start">&gt; ENTER THE WASTELAND</button>
+        <button class="btn" id="btn-continue">&gt; CONTINUE (SAVE CODE)</button>
+        <button class="btn" id="btn-howto">&gt; FIELD MANUAL</button>
+      </div>
+      <p class="fineprint">Unofficial fan prototype. All artwork is original.</p>
+    </div>
+  </section>
+
+  <!-- MAP -->
+  <section id="screen-map" class="screen" aria-label="Campaign map">
+    <header class="topbar">
+      <div class="brand"><span class="brand-ico" id="brand-ico"></span>WASTELAND MATCH</div>
+      <div class="stats">
+        <span class="stat" title="Bottle caps"><span class="mini" id="caps-ico"></span><b id="map-caps">0</b></span>
+        <span class="stat" title="Stars earned">&#9733; <b id="map-stars">0</b>/<span id="map-stars-total">180</span></span>
+        <button class="btn small" id="btn-perks">PERKS</button>
+        <button class="btn small" id="btn-save">SAVE</button>
+        <button class="btn small" id="btn-howto2">MANUAL</button>
+        <button class="btn small icon" id="btn-sound" aria-label="Toggle sound">SND:ON</button>
+      </div>
+    </header>
+    <nav class="region-tabs" id="region-tabs" aria-label="Regions"></nav>
+    <div class="map-wrap">
+      <svg id="map-svg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Wasteland campaign map"></svg>
+      <aside class="map-panel" id="map-panel" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <!-- BATTLE -->
+  <section id="screen-battle" class="screen" aria-label="Battle">
+    <header class="topbar">
+      <button class="btn small" id="btn-retreat">&lt; RETREAT</button>
+      <div class="level-title" id="level-title">—</div>
+      <div class="stats">
+        <span class="stat"><span class="mini" id="caps-ico2"></span><b id="bt-caps">0</b></span>
+        <span class="stat">MOVES <b id="bt-moves">0</b></span>
+      </div>
+    </header>
+    <div class="battle-layout">
+      <div class="side enemy-side">
+        <div class="portrait" id="enemy-portrait"></div>
+        <div class="who"><span id="enemy-name">Enemy</span><small id="enemy-faction">Faction</small></div>
+        <div class="bar hp enemy"><div class="fill" id="enemy-hp-fill"></div><span id="enemy-hp-text">0/0</span></div>
+        <div class="intent" id="enemy-intent">Attacks in <b>3</b></div>
+        <p class="trait" id="enemy-trait"></p>
+        <div class="floaters" id="enemy-floaters"></div>
+      </div>
+
+      <div class="board-col">
+        <div class="board-frame">
+          <div class="board" id="board" role="grid" aria-label="Puzzle board"></div>
+          <div class="banner" id="banner"></div>
+        </div>
+        <div class="log" id="log" aria-live="polite"></div>
+      </div>
+
+      <div class="side player-side">
+        <div class="portrait" id="player-portrait"></div>
+        <div class="who"><span>Vault Dweller</span><small>Lone Wanderer</small></div>
+        <div class="bar hp player"><div class="fill" id="player-hp-fill"></div><span id="player-hp-text">0/0</span></div>
+        <div class="bar vats"><div class="fill" id="vats-fill"></div><span id="vats-text">V.A.T.S. 0%</span></div>
+        <button class="btn primary vats-btn" id="btn-vats" disabled>&gt; V.A.T.S. STRIKE</button>
+        <div class="rads" id="rads">Rad barrels: <b>0</b></div>
+        <div class="floaters" id="player-floaters"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODALS -->
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="modal-card">
+      <h2 id="modal-title">—</h2>
+      <div id="modal-body"></div>
+      <div class="btn-row" id="modal-actions"></div>
+    </div>
+  </div>
+</main>
+<script src="storage.js"></script>
+<script src="icons.js"></script>
+<script src="game.js"></script>
+<script>
+if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+</script>
+</body>
+</html>
