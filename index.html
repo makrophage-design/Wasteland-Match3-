@@ -15,7 +15,252 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css">
+<style>
+:root{
+  --bg:#070b06;
+  --panel:#0d140b;
+  --panel-2:#121c0f;
+  --line:#1f3a1a;
+  --green:#5cff7a;
+  --green-dim:#2f9a44;
+  --green-faint:#173d1e;
+  --amber:#ffc23a;
+  --red:#ff4a3a;
+  --blue:#38c8ff;
+  --text:#c8ffd0;
+  --muted:#79b585;
+  --font-display:'VT323', ui-monospace, monospace;
+  --font-body:'Share Tech Mono', ui-monospace, monospace;
+  --cell:min(10.5vw, 64px);
+  --radius:6px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:16px;overflow-x:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+body{background:
+  radial-gradient(ellipse at 50% 30%, #10240f 0%, #070b06 70%) fixed;}
+.crt{pointer-events:none;position:fixed;inset:0;z-index:100;
+  background:repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px);
+  mix-blend-mode:multiply}
+.crt::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 140px rgba(0,0,0,.75)}
+
+#app{min-height:100%;}
+.screen{display:none;min-height:100vh;min-height:100dvh}
+.screen.active{display:flex;flex-direction:column}
+
+/* Buttons */
+.btn{background:transparent;border:1px solid var(--green-dim);color:var(--green);padding:.7rem 1.1rem;
+  font-family:var(--font-body);font-size:15px;letter-spacing:.06em;border-radius:3px;transition:background .15s,color .15s,box-shadow .15s}
+.btn:hover:not(:disabled),.btn:focus-visible{background:var(--green);color:#041004;box-shadow:0 0 18px rgba(92,255,122,.45);outline:none}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.primary{border-color:var(--green);text-shadow:0 0 8px rgba(92,255,122,.6)}
+.btn.small{padding:.4rem .7rem;font-size:14px}
+.btn-row{display:flex;gap:.75rem;flex-wrap:wrap;justify-content:center}
+.glow{text-shadow:0 0 10px rgba(92,255,122,.7)}
+
+/* Title */
+#screen-title{align-items:center;justify-content:center;padding:2rem 1rem;text-align:center}
+.title-wrap{max-width:720px;display:flex;flex-direction:column;align-items:center;gap:1.1rem}
+.title-emblem{width:120px;height:120px;filter:drop-shadow(0 0 22px rgba(255,194,58,.35));animation:spin 30s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.eyebrow{color:var(--muted);font-size:13px;letter-spacing:.18em}
+.game-title{font-family:var(--font-display);font-weight:400;font-size:clamp(3.6rem,11vw,7rem);line-height:.85;color:var(--green);
+  text-shadow:0 0 16px rgba(92,255,122,.6),0 0 40px rgba(92,255,122,.25);letter-spacing:.04em}
+.game-title span{color:var(--amber);text-shadow:0 0 16px rgba(255,194,58,.55)}
+.tagline{color:var(--text);max-width:48ch;line-height:1.5}
+.title-icons{display:flex;gap:.6rem;margin:.4rem 0}
+.title-icons > div{width:44px;height:44px;animation:bob 2.4s ease-in-out infinite}
+.title-icons > div:nth-child(2n){animation-delay:.4s}
+.title-icons > div:nth-child(3n){animation-delay:.8s}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.fineprint{color:var(--muted);font-size:12px;opacity:.7}
+
+/* Topbar */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.7rem 1rem;border-bottom:1px solid var(--line);background:rgba(7,12,6,.85);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:.5rem;font-family:var(--font-display);font-size:28px;color:var(--green);letter-spacing:.06em}
+.brand-ico{width:30px;height:30px;display:inline-block}
+.stats{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.stat{display:inline-flex;align-items:center;gap:.35rem;color:var(--amber);font-variant-numeric:tabular-nums;font-size:15px}
+.stat b{color:var(--amber)}
+.mini{width:20px;height:20px;display:inline-block}
+.mini svg,.brand-ico svg,.title-emblem svg,.title-icons svg{width:100%;height:100%;display:block}
+.level-title{font-family:var(--font-display);font-size:26px;color:var(--green);text-align:center;flex:1;min-width:180px}
+
+/* Map */
+.map-wrap{flex:1;display:grid;grid-template-columns:1fr 340px;gap:1rem;padding:1rem;align-items:start}
+#map-svg{width:100%;height:auto;max-height:calc(100dvh - 180px);border:1px solid var(--line);border-radius:var(--radius);background:#0a1108}
+.map-panel{border:1px solid var(--line);background:var(--panel);border-radius:var(--radius);padding:1.1rem;display:flex;flex-direction:column;gap:.8rem;min-height:300px}
+.map-panel h3{font-family:var(--font-display);font-weight:400;font-size:30px;color:var(--amber);line-height:1}
+.map-panel .region{color:var(--muted);font-size:13px;letter-spacing:.14em}
+.map-panel p{line-height:1.5;font-size:15px}
+.map-panel .enemy-card{display:flex;gap:.8rem;align-items:center;border:1px dashed var(--line);padding:.6rem;border-radius:4px}
+.map-panel .enemy-card .pic{width:64px;height:64px;flex:none;border:1px solid var(--line)}
+.map-panel .enemy-card .pic svg{width:100%;height:100%;display:block}
+.map-panel dl{display:grid;grid-template-columns:auto 1fr;gap:.25rem .8rem;font-size:14px}
+.map-panel dt{color:var(--muted)}
+.stars{color:var(--amber);letter-spacing:.15em}
+.node{cursor:pointer}
+.node:focus{outline:none}
+.node:focus-visible .node-ring{stroke:var(--amber);stroke-width:4}
+.node.locked{cursor:not-allowed;opacity:.4}
+.node .pulse{animation:pulse 1.6s ease-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes pulse{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(2.2)}}
+
+/* Region tabs */
+.region-tabs{display:flex;gap:.5rem;padding:.8rem 1rem 0;overflow-x:auto;scrollbar-width:thin}
+.region-tab{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;min-width:132px;padding:.45rem .7rem;border:1px solid var(--line);border-radius:4px;background:var(--panel);text-align:left;transition:border-color .15s,background .15s}
+.region-tab .rt-num{font-family:var(--font-display);font-size:20px;line-height:1;color:var(--rc)}
+.region-tab .rt-name{font-size:13px;color:var(--text);white-space:nowrap}
+.region-tab .rt-stars{font-size:12px;color:var(--amber)}
+.region-tab:hover:not(:disabled),.region-tab:focus-visible{border-color:var(--rc);outline:none}
+.region-tab.on{border-color:var(--rc);background:#0f1a0c;box-shadow:inset 0 -3px 0 var(--rc)}
+.region-tab:disabled{opacity:.35;cursor:not-allowed}
+.perk-list{display:flex;flex-direction:column;gap:.5rem}
+.perk.locked{opacity:.45}
+.pips{display:inline-flex;gap:3px;vertical-align:middle;margin-left:.3rem}
+.pips .pip{width:9px;height:9px;border:1px solid var(--amber);border-radius:2px}
+.pips .pip.on{background:var(--amber)}
+.perk s{opacity:.6}
+.unlock-note{color:var(--blue)}
+
+/* Battle */
+#screen-battle{max-height:none}
+.battle-layout{flex:1;display:grid;grid-template-columns:minmax(200px,260px) auto minmax(200px,260px);gap:1.1rem;justify-content:center;align-items:start;padding:1rem}
+.side{position:relative;border:1px solid var(--line);background:var(--panel);border-radius:var(--radius);padding:.9rem;display:flex;flex-direction:column;gap:.6rem}
+.portrait{width:100%;aspect-ratio:1;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#000;position:relative}
+.portrait svg{width:100%;height:100%;display:block}
+.portrait.hit{animation:hit .4s}
+@keyframes hit{0%,100%{transform:none;filter:none}20%{transform:translateX(-6px);filter:brightness(2) saturate(0)}50%{transform:translateX(6px)}80%{transform:translateX(-3px)}}
+.who{display:flex;flex-direction:column;font-family:var(--font-display);font-size:26px;line-height:1;color:var(--green)}
+.who small{font-family:var(--font-body);font-size:13px;color:var(--muted);margin-top:.25rem;letter-spacing:.08em}
+.bar{position:relative;height:22px;border:1px solid var(--green-dim);border-radius:3px;background:#050805;overflow:hidden}
+.bar .fill{position:absolute;inset:0;width:100%;transition:width .45s ease}
+.bar span{position:relative;z-index:1;display:block;text-align:center;font-size:13px;line-height:20px;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;font-variant-numeric:tabular-nums}
+.bar.hp.enemy .fill{background:linear-gradient(90deg,#8a1a12,#ff4a3a)}
+.bar.hp.player .fill{background:linear-gradient(90deg,#1c6b2a,#5cff7a)}
+.bar.vats .fill{background:linear-gradient(90deg,#8a6a10,#ffc23a)}
+.intent{font-size:15px;color:var(--red);border:1px solid #4a1a14;background:#1a0906;padding:.45rem .6rem;border-radius:3px}
+.intent b{font-size:18px}
+.intent.soon{animation:blink .7s steps(2) infinite}
+@keyframes blink{50%{background:#3a0f08}}
+.trait{font-size:13px;color:var(--muted);line-height:1.45}
+.rads{font-size:14px;color:#9dff4a}
+.vats-btn{width:100%}
+.vats-btn:not(:disabled){animation:ready 1.2s ease-in-out infinite}
+@keyframes ready{50%{box-shadow:0 0 22px rgba(255,194,58,.6);border-color:var(--amber);color:var(--amber)}}
+.floaters{position:absolute;left:0;right:0;top:30%;pointer-events:none;display:flex;justify-content:center}
+.floater{position:absolute;font-family:var(--font-display);font-size:38px;animation:floatUp 1.1s ease-out forwards;text-shadow:0 0 6px #000,0 0 12px currentColor;white-space:nowrap}
+.floater.dmg{color:#ff6a4a}
+.floater.heal{color:#5cff7a}
+.floater.crit{color:#ffd23a;font-size:44px}
+.floater.info{color:var(--amber);font-size:26px}
+@keyframes floatUp{0%{opacity:0;transform:translateY(10px) scale(.7)}15%{opacity:1;transform:translateY(0) scale(1.15)}100%{opacity:0;transform:translateY(-70px) scale(1)}}
+
+.board-col{display:flex;flex-direction:column;gap:.6rem;align-items:center}
+.board-frame{position:relative;padding:10px;border:2px solid var(--green-dim);border-radius:10px;background:
+  linear-gradient(#0b1409,#071006);box-shadow:0 0 30px rgba(92,255,122,.12), inset 0 0 30px rgba(0,0,0,.8)}
+.board{position:relative;width:calc(var(--cell) * 8);height:calc(var(--cell) * 8);touch-action:none;user-select:none;-webkit-user-select:none;
+  background-image:linear-gradient(rgba(92,255,122,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(92,255,122,.06) 1px,transparent 1px);
+  background-size:var(--cell) var(--cell)}
+.board.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
+.tile{position:absolute;left:0;top:0;width:var(--cell);height:var(--cell);padding:calc(var(--cell)*.08);
+  transform:translate(calc(var(--c) * var(--cell)), calc(var(--r) * var(--cell)));
+  transition:transform .22s cubic-bezier(.3,.7,.4,1.1), opacity .2s;cursor:pointer;will-change:transform}
+.tile.notrans{transition:none}
+.tile .inner{width:100%;height:100%;border-radius:8px;display:flex;align-items:center;justify-content:center;transition:transform .15s, filter .15s}
+.tile svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}
+.tile:hover .inner{transform:scale(1.07)}
+.tile.selected .inner{background:rgba(92,255,122,.18);box-shadow:0 0 0 2px var(--green),0 0 16px rgba(92,255,122,.6);transform:scale(1.08)}
+.tile.hint .inner{animation:hintPulse 1s ease-in-out infinite}
+@keyframes hintPulse{50%{transform:scale(1.14);filter:brightness(1.5)}}
+.tile.special .inner{background:radial-gradient(circle, rgba(255,255,255,.14), transparent 70%)}
+.tile.special.k-quantum .inner{animation:qglow 1.4s ease-in-out infinite}
+@keyframes qglow{50%{filter:drop-shadow(0 0 8px #38c8ff) brightness(1.15)}}
+.tile.special.k-radaway .inner{animation:aglow 1.4s ease-in-out infinite}
+@keyframes aglow{50%{filter:drop-shadow(0 0 8px #ff9a3a) brightness(1.15)}}
+.tile.special.k-nuke .inner{animation:nglow 1s ease-in-out infinite}
+@keyframes nglow{50%{filter:drop-shadow(0 0 10px #ffd21f) brightness(1.2)}}
+.tile.k-barrel{cursor:not-allowed}
+.tile.k-barrel .inner{animation:barrelGlow 2s ease-in-out infinite}
+@keyframes barrelGlow{50%{filter:drop-shadow(0 0 6px #7dff3a)}}
+.tile .hp-pip{position:absolute;right:4px;bottom:3px;font-size:12px;background:#0b1a05;border:1px solid #7dff3a;color:#9dff4a;border-radius:3px;padding:0 4px;line-height:15px}
+.tile.pop{opacity:0;transition:transform .22s, opacity .22s}
+.tile.pop .inner{transform:scale(1.5) rotate(20deg)}
+.fx{position:absolute;pointer-events:none;z-index:5}
+.fx.beam{left:0;width:100%;height:var(--cell);background:linear-gradient(90deg,transparent,rgba(56,200,255,.9),#fff,rgba(56,200,255,.9),transparent);
+  box-shadow:0 0 30px #38c8ff;animation:beam .5s ease-out forwards}
+@keyframes beam{0%{transform:scaleX(0);opacity:1}60%{transform:scaleX(1);opacity:1}100%{opacity:0;transform:scaleX(1) scaleY(.2)}}
+.fx.wave{border-radius:50%;border:4px solid #ff9a3a;box-shadow:0 0 30px #ff9a3a, inset 0 0 30px #ff9a3a;animation:wave .7s ease-out forwards}
+@keyframes wave{0%{transform:scale(.1);opacity:1}100%{transform:scale(1);opacity:0}}
+.fx.flash{inset:0;background:radial-gradient(circle,#fff7c0,rgba(255,210,31,.6) 40%,transparent 75%);animation:flash .6s ease-out forwards}
+@keyframes flash{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+.fx.critflash{inset:0;background:radial-gradient(circle,rgba(255,90,42,.55),transparent 70%);animation:flash .5s ease-out forwards}
+.fx.reticle{padding:4%;animation:reticle .8s ease-out forwards}
+.fx.reticle svg{width:100%;height:100%}
+@keyframes reticle{0%{transform:scale(2.4) rotate(-90deg);opacity:0}35%{transform:scale(1) rotate(0);opacity:1}100%{transform:scale(.8);opacity:0}}
+.tile.special.k-crit .inner{animation:cglow 1.2s ease-in-out infinite}
+@keyframes cglow{50%{filter:drop-shadow(0 0 8px #ff5a2a) brightness(1.2)}}
+.banner{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;font-family:var(--font-display);font-size:clamp(28px,6vw,48px);color:var(--amber);text-shadow:0 0 12px #000,0 0 20px rgba(255,194,58,.7);opacity:0;text-align:center}
+.banner.show{animation:bannerIn 1.1s ease-out forwards}
+@keyframes bannerIn{0%{opacity:0;transform:scale(.6)}20%{opacity:1;transform:scale(1.05)}75%{opacity:1;transform:scale(1)}100%{opacity:0}}
+.log{width:100%;max-width:calc(var(--cell)*8 + 24px);min-height:44px;font-size:14px;color:var(--muted);border-left:2px solid var(--green-dim);padding:.35rem .6rem;line-height:1.45}
+.log .hl{color:var(--amber)}
+
+/* Modal */
+.modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(0,6,0,.78);padding:1rem;backdrop-filter:blur(2px)}
+.modal[hidden]{display:none}
+.modal-card{width:min(620px,100%);max-height:calc(100dvh - 2rem);overflow:auto;border:2px solid var(--green-dim);border-radius:8px;background:var(--panel);padding:1.4rem;display:flex;flex-direction:column;gap:1rem;box-shadow:0 0 40px rgba(92,255,122,.15)}
+.modal-card h2{font-family:var(--font-display);font-weight:400;font-size:40px;color:var(--green);line-height:1;text-shadow:0 0 10px rgba(92,255,122,.5)}
+.modal-card p{line-height:1.55}
+.manual-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.6rem}
+.manual-item{display:flex;gap:.6rem;align-items:center;border:1px solid var(--line);border-radius:4px;padding:.5rem;font-size:14px;line-height:1.35}
+.manual-item .ico{width:42px;height:42px;flex:none}
+.manual-item .ico svg{width:100%;height:100%}
+.manual-item b{color:var(--amber);display:block}
+.section-label{color:var(--muted);font-size:12px;letter-spacing:.18em;margin-top:.3rem}
+.result-stars{font-size:48px;color:var(--amber);text-align:center;letter-spacing:.2em;text-shadow:0 0 14px rgba(255,194,58,.6)}
+.result-stars .off{color:#2b3a22;text-shadow:none}
+.perk{display:flex;justify-content:space-between;align-items:center;gap:1rem;border:1px solid var(--line);border-radius:4px;padding:.7rem}
+.perk b{color:var(--amber)}
+.perk p{font-size:14px;color:var(--muted)}
+
+@media (max-width:1100px){
+  .battle-layout{grid-template-columns:1fr;justify-items:center}
+  .side{width:min(100%, calc(var(--cell)*8 + 24px));display:grid;grid-template-columns:72px 1fr;grid-template-areas:"pic who" "pic bar" "rest rest";gap:.4rem .8rem;padding:.6rem}
+  .side .portrait{grid-area:pic;width:72px}
+  .side .who{grid-area:who;font-size:22px}
+  .side .bar.hp{grid-area:bar}
+  .side > :not(.portrait):not(.who):not(.bar.hp):not(.floaters){grid-column:1 / -1}
+  .enemy-side{order:0}.board-col{order:1}.player-side{order:2}
+  .trait{display:none}
+  .map-wrap{grid-template-columns:1fr}
+}
+@media (max-width:600px){
+  :root{--cell:calc((100vw - 44px) / 8)}
+  .topbar{padding:.5rem .6rem}
+  .brand{font-size:22px}
+  .level-title{font-size:20px;order:3;flex-basis:100%}
+  .battle-layout{padding:.5rem;gap:.6rem}
+  .manual-grid{grid-template-columns:1fr}
+  .modal-card h2{font-size:32px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms !important;animation-iteration-count:1 !important}
+  .title-emblem{animation:none}
+}
+
+/* Save codes */
+.save-box{display:flex;gap:.5rem;align-items:center;border:1px dashed var(--green-dim);border-radius:4px;padding:.5rem .6rem;background:#071007}
+.save-code{flex:1;min-width:0;font-family:var(--font-body);font-size:15px;letter-spacing:.06em;color:var(--amber);word-break:break-all;user-select:all;-webkit-user-select:all}
+.save-hint{font-size:13px;color:var(--muted)}
+.save-input{width:100%;font:inherit;font-size:16px;letter-spacing:.06em;color:var(--amber);background:#071007;border:1px solid var(--green-dim);border-radius:4px;padding:.65rem .7rem;text-transform:uppercase}
+.save-input:focus{outline:2px solid var(--green);outline-offset:1px}
+.save-error{color:var(--red);font-size:14px}
+.danger-link{align-self:flex-start;border-color:transparent;color:var(--muted)}
+.danger-link:hover,.danger-link:focus-visible{color:var(--red);border-color:var(--red)}
+
+</style>
 </head>
 <body>
 <div class="crt" aria-hidden="true"></div>
@@ -107,9 +352,1424 @@
     </div>
   </div>
 </main>
-<script src="storage.js"></script>
-<script src="icons.js"></script>
-<script src="game.js"></script>
+<script>
+// On-device autosave for the installed (GitHub Pages) build.
+(function () {
+  var KEY = 'wasteland-match-save-v1';
+  try {
+    var t = '__wm_probe__';
+    window.localStorage.setItem(t, '1');
+    window.localStorage.removeItem(t);
+  } catch (e) { return; } // storage unavailable (private mode etc.): game falls back to save codes
+  window.WM_STORAGE = {
+    load: function () { return window.localStorage.getItem(KEY); },
+    save: function (code) { window.localStorage.setItem(KEY, code); },
+    clear: function () { window.localStorage.removeItem(KEY); }
+  };
+  if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); }
+})();
+
+/* Original SVG artwork for Wasteland Match. All shapes drawn from scratch. */
+const ICONS = (() => {
+  // Cog-shaped vault door emblem
+  function cogPath(cx, cy, rOuter, rInner, teeth) {
+    let d = '';
+    const step = (Math.PI * 2) / teeth;
+    for (let i = 0; i < teeth; i++) {
+      const a = i * step;
+      const pts = [
+        [a - step * 0.22, rInner], [a - step * 0.14, rOuter],
+        [a + step * 0.14, rOuter], [a + step * 0.22, rInner],
+        [a + step * 0.5, rInner]
+      ];
+      pts.forEach(([ang, r], j) => {
+        const x = (cx + Math.cos(ang) * r).toFixed(2);
+        const y = (cy + Math.sin(ang) * r).toFixed(2);
+        d += (i === 0 && j === 0 ? 'M' : 'L') + x + ' ' + y + ' ';
+      });
+    }
+    return d + 'Z';
+  }
+
+  const vault = `
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <defs><radialGradient id="gV" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#d79a12"/></radialGradient></defs>
+    <path d="${cogPath(32, 32, 29, 24, 12)}" fill="url(#gV)" stroke="#5a3d00" stroke-width="1.6"/>
+    <circle cx="32" cy="32" r="18" fill="#1f5fb8" stroke="#0b2c5c" stroke-width="2"/>
+    <circle cx="32" cy="32" r="12.5" fill="none" stroke="#ffd34a" stroke-width="2.2" stroke-dasharray="3 2.4"/>
+    <text x="32" y="37" text-anchor="middle" font-family="VT323, monospace" font-size="15" fill="#ffe27a">101</text>
+  </svg>`;
+
+  const cap = `
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <defs><radialGradient id="gC" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#ff6a5a"/><stop offset="1" stop-color="#a3121a"/></radialGradient></defs>
+    <path d="${cogPath(32, 32, 29, 26, 21)}" fill="#c9c9c9" stroke="#5c5c5c" stroke-width="1.2"/>
+    <circle cx="32" cy="32" r="23" fill="url(#gC)" stroke="#6b0c10" stroke-width="1.5"/>
+    <circle cx="32" cy="32" r="16" fill="none" stroke="#fff4e0" stroke-width="2"/>
+    <path d="M32 19 L35.6 28 L45 28.6 L37.6 34.4 L40.2 43.6 L32 38.3 L23.8 43.6 L26.4 34.4 L19 28.6 L28.4 28 Z" fill="#fff4e0"/>
+  </svg>`;
+
+  const rad = `
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <circle cx="32" cy="32" r="29" fill="#ffd21f" stroke="#3a2e00" stroke-width="2"/>
+    <g fill="#1d1a10">
+      <circle cx="32" cy="32" r="5"/>
+      <path d="M32 32 L20.2 11.6 A23.5 23.5 0 0 1 43.8 11.6 Z" transform="rotate(0 32 32)"/>
+      <path d="M32 32 L20.2 11.6 A23.5 23.5 0 0 1 43.8 11.6 Z" transform="rotate(120 32 32)"/>
+      <path d="M32 32 L20.2 11.6 A23.5 23.5 0 0 1 43.8 11.6 Z" transform="rotate(240 32 32)"/>
+    </g>
+    <circle cx="32" cy="32" r="8.2" fill="none" stroke="#ffd21f" stroke-width="2.4"/>
+  </svg>`;
+
+  // Wrist-mounted field computer (original design)
+  const pip = `
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <rect x="4" y="22" width="56" height="20" rx="4" fill="#4b4a33" stroke="#22210f" stroke-width="1.5"/>
+    <rect x="10" y="10" width="38" height="44" rx="6" fill="#7b7650" stroke="#2c2a14" stroke-width="2"/>
+    <rect x="14" y="15" width="25" height="20" rx="3" fill="#0b2a0f" stroke="#1b1b0b" stroke-width="1.5"/>
+    <path d="M16 30 L21 24 L25 28 L30 20 L37 27" fill="none" stroke="#54ff6b" stroke-width="2"/>
+    <rect x="15" y="16" width="23" height="3" fill="#54ff6b" opacity=".25"/>
+    <circle cx="43.5" cy="20" r="3.4" fill="#c4a148" stroke="#2c2a14" stroke-width="1"/>
+    <circle cx="43.5" cy="30" r="3.4" fill="#c4a148" stroke="#2c2a14" stroke-width="1"/>
+    <rect x="15" y="40" width="7" height="8" rx="1.5" fill="#bd3b2a"/>
+    <rect x="25" y="40" width="7" height="8" rx="1.5" fill="#d7c56a"/>
+    <rect x="35" y="40" width="7" height="8" rx="1.5" fill="#5c8a4a"/>
+  </svg>`;
+
+  const stim = `
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <g transform="rotate(-40 32 32)">
+      <rect x="27" y="4" width="10" height="5" rx="1.5" fill="#d9d9d9" stroke="#444" stroke-width="1"/>
+      <rect x="30" y="8" width="4" height="8" fill="#bbb"/>
+      <rect x="20" y="15" width="24" height="4" rx="1.5" fill="#e6e6e6" stroke="#444" stroke-width="1"/>
+      <rect x="23" y="18" width="18" height="30" rx="3" fill="#f3efe2" stroke="#3b3b3b" stroke-width="1.6"/>
+      <rect x="25.5" y="27" width="13" height="19" rx="2" fill="#e0282e"/>
+      <rect x="30.5" y="29.5" width="3" height="14" fill="#fff"/>
+      <rect x="25" y="35" width="14" height="3" fill="#fff"/>
+      <rect x="30.5" y="48" width="3" height="5" fill="#bbb"/>
+      <path d="M31.5 53 L32 62 L32.5 53 Z" fill="#9a9a9a" stroke="#666" stroke-width=".6"/>
+    </g>
+  </svg>`;
+
+  const ammo = `
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <defs><linearGradient id="gA" x1="0" x2="1"><stop offset="0" stop-color="#8a5a12"/><stop offset=".45" stop-color="#f2c255"/><stop offset="1" stop-color="#8a5a12"/></linearGradient>
+    <linearGradient id="gB" x1="0" x2="1"><stop offset="0" stop-color="#6b4224"/><stop offset=".45" stop-color="#c98c5a"/><stop offset="1" stop-color="#6b4224"/></linearGradient></defs>
+    ${[14, 32, 50].map((x, i) => `
+      <path d="M${x - 6} ${26 - (i === 1 ? 6 : 0)} Q${x} ${6 - (i === 1 ? 6 : 0)} ${x + 6} ${26 - (i === 1 ? 6 : 0)} Z" fill="url(#gB)" stroke="#3a2210" stroke-width="1"/>
+      <rect x="${x - 6}" y="${26 - (i === 1 ? 6 : 0)}" width="12" height="${32 + (i === 1 ? 6 : 0)}" rx="1" fill="url(#gA)" stroke="#5a3a08" stroke-width="1"/>
+      <rect x="${x - 7}" y="54" width="14" height="4" rx="1" fill="#b9862a" stroke="#5a3a08" stroke-width="1"/>`).join('')}
+  </svg>`;
+
+  // Special: glowing blue soda bottle (row clear)
+  const quantum = `
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <defs>
+      <radialGradient id="gQ" cx="50%" cy="60%" r="60%"><stop offset="0" stop-color="#bff7ff"/><stop offset=".5" stop-color="#2fc8ff"/><stop offset="1" stop-color="#0a4bd1"/></radialGradient>
+      <filter id="fQ"><feGaussianBlur stdDeviation="2.2"/></filter>
+    </defs>
+    <ellipse cx="32" cy="40" rx="20" ry="22" fill="#38d6ff" opacity=".55" filter="url(#fQ)"/>
+    <rect x="27" y="3" width="10" height="5" rx="1" fill="#d0d0d0" stroke="#555" stroke-width="1"/>
+    <path d="M28 8 h8 v8 q0 4 5 9 q4 5 4 12 v19 q0 4 -4 4 h-18 q-4 0 -4 -4 v-19 q0 -7 4 -12 q5 -5 5 -9 Z" fill="url(#gQ)" stroke="#06327f" stroke-width="1.6"/>
+    <rect x="20" y="34" width="24" height="12" rx="2" fill="#fff" opacity=".9"/>
+    <path d="M32 35.5 L33.6 39 L37.3 39.2 L34.4 41.5 L35.4 45 L32 43 L28.6 45 L29.6 41.5 L26.7 39.2 L30.4 39 Z" fill="#0a4bd1"/>
+    <path d="M24 26 q2 -3 4 -4" stroke="#fff" stroke-width="2" fill="none" opacity=".8"/>
+  </svg>`;
+
+  // Special: orange IV bag that purges radiation
+  const radaway = `
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <defs><linearGradient id="gR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff7a12"/></linearGradient></defs>
+    <rect x="28" y="2" width="8" height="6" rx="2" fill="#ddd" stroke="#555" stroke-width="1"/>
+    <path d="M14 10 h36 q4 0 4 4 v28 q0 10 -10 12 h-24 q-10 -2 -10 -12 v-28 q0 -4 4 -4 Z" fill="url(#gR)" stroke="#7a3300" stroke-width="1.8"/>
+    <rect x="18" y="20" width="28" height="15" rx="2" fill="#fff8ec"/>
+    <text x="32" y="32" text-anchor="middle" font-family="VT323, monospace" font-size="14" fill="#c0430a">PURGE</text>
+    <path d="M32 54 v8" stroke="#c9c9c9" stroke-width="3"/>
+    <path d="M20 14 v26" stroke="#fff" stroke-width="2" opacity=".55"/>
+  </svg>`;
+
+  // Special: compact tactical bomb (color clear)
+  const nuke = `
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <defs><radialGradient id="gN" cx="35%" cy="35%" r="70%"><stop offset="0" stop-color="#e8e8d2"/><stop offset="1" stop-color="#6d6f5a"/></radialGradient></defs>
+    <path d="M10 22 L4 12 L18 16 Z M10 42 L4 52 L18 48 Z" fill="#a33" stroke="#3a1010" stroke-width="1.2"/>
+    <ellipse cx="34" cy="32" rx="24" ry="19" fill="url(#gN)" stroke="#2b2c22" stroke-width="2"/>
+    <rect x="13" y="26" width="6" height="12" rx="1" fill="#555946"/>
+    <circle cx="38" cy="32" r="9" fill="#ffd21f" stroke="#2b2c22" stroke-width="1.5"/>
+    <g fill="#1d1a10"><path d="M38 32 L33.7 24.6 A8.5 8.5 0 0 1 42.3 24.6 Z"/><path d="M38 32 L33.7 24.6 A8.5 8.5 0 0 1 42.3 24.6 Z" transform="rotate(120 38 32)"/><path d="M38 32 L33.7 24.6 A8.5 8.5 0 0 1 42.3 24.6 Z" transform="rotate(240 38 32)"/></g>
+    <circle cx="38" cy="32" r="2" fill="#1d1a10"/>
+  </svg>`;
+
+  // Obstacle: leaking radioactive barrel
+  const barrel = `
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <defs><linearGradient id="gBr" x1="0" x2="1"><stop offset="0" stop-color="#3c4a1a"/><stop offset=".45" stop-color="#8fae2c"/><stop offset="1" stop-color="#2f3a12"/></linearGradient>
+    <filter id="fG"><feGaussianBlur stdDeviation="2"/></filter></defs>
+    <ellipse cx="32" cy="56" rx="22" ry="5" fill="#7dff3a" opacity=".7" filter="url(#fG)"/>
+    <rect x="14" y="8" width="36" height="48" rx="5" fill="url(#gBr)" stroke="#1a2108" stroke-width="2"/>
+    <rect x="13" y="17" width="38" height="3" fill="#2a330c"/>
+    <rect x="13" y="44" width="38" height="3" fill="#2a330c"/>
+    <circle cx="32" cy="32" r="8" fill="#ffd21f" stroke="#1a2108" stroke-width="1"/>
+    <g fill="#1a2108"><path d="M32 32 L28.3 25.6 A7.4 7.4 0 0 1 35.7 25.6 Z"/><path d="M32 32 L28.3 25.6 A7.4 7.4 0 0 1 35.7 25.6 Z" transform="rotate(120 32 32)"/><path d="M32 32 L28.3 25.6 A7.4 7.4 0 0 1 35.7 25.6 Z" transform="rotate(240 32 32)"/></g>
+    <path d="M44 8 q3 6 0 10 q-2 -4 0 -10Z" fill="#9dff4a"/>
+  </svg>`;
+
+  // Special: targeting reticle (critical strike)
+  const crit = `
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <defs><radialGradient id="gX" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#fff2b0"/><stop offset=".55" stop-color="#ff5a2a"/><stop offset="1" stop-color="#7a0f06"/></radialGradient></defs>
+    <circle cx="32" cy="32" r="27" fill="#1a0604" stroke="#ff6a3a" stroke-width="2.5"/>
+    <circle cx="32" cy="32" r="18" fill="none" stroke="#ffc23a" stroke-width="2" stroke-dasharray="6 4"/>
+    <path d="M32 3 v14 M32 47 v14 M3 32 h14 M47 32 h14" stroke="#ffc23a" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="32" cy="32" r="9" fill="url(#gX)" stroke="#2a0a04" stroke-width="1.2"/>
+    <circle cx="32" cy="32" r="2.6" fill="#fff"/>
+  </svg>`;
+
+  // ---- Character portraits (original) ----
+  const raider = `
+  <svg viewBox="0 0 120 120" aria-hidden="true">
+    <rect width="120" height="120" fill="#2a1a12"/>
+    <path d="M0 120 Q60 70 120 120 Z" fill="#4a2c1c"/>
+    <path d="M18 120 L30 92 L90 92 L102 120 Z" fill="#5b3a23" stroke="#1d1009" stroke-width="2"/>
+    <path d="M30 98 L52 112 M90 98 L68 112" stroke="#8c8c8c" stroke-width="4"/>
+    <ellipse cx="60" cy="58" rx="27" ry="32" fill="#c98f66" stroke="#2a160b" stroke-width="2"/>
+    <path d="M30 44 L22 18 L40 36 L44 12 L54 34 L60 8 L66 34 L76 12 L80 36 L98 18 L90 44 Z" fill="#9b2b1e" stroke="#2a0d07" stroke-width="2"/>
+    <rect x="32" y="48" width="56" height="16" rx="4" fill="#252525"/>
+    <circle cx="47" cy="56" r="5" fill="#ff3b1f"/><circle cx="73" cy="56" r="5" fill="#ff3b1f"/>
+    <path d="M44 76 L76 76 L70 86 L50 86 Z" fill="#3a2a20"/>
+    <path d="M46 76 v8 M52 76 v10 M58 76 v10 M64 76 v10 M70 76 v8" stroke="#ddd" stroke-width="2"/>
+    <path d="M86 66 L96 72" stroke="#7a1a10" stroke-width="3"/>
+  </svg>`;
+
+  const mutant = `
+  <svg viewBox="0 0 120 120" aria-hidden="true">
+    <rect width="120" height="120" fill="#16200f"/>
+    <path d="M0 120 L0 96 Q60 62 120 96 L120 120 Z" fill="#4f6a2a" stroke="#1b260c" stroke-width="2"/>
+    <path d="M8 104 Q20 82 40 84 M112 104 Q100 82 80 84" stroke="#3a4f1d" stroke-width="5" fill="none"/>
+    <path d="M30 40 Q30 14 60 14 Q90 14 90 40 L92 70 Q88 92 60 94 Q32 92 28 70 Z" fill="#6f8f36" stroke="#1b260c" stroke-width="2.4"/>
+    <path d="M36 44 Q48 38 54 46 M66 46 Q72 38 84 44" stroke="#1b260c" stroke-width="4" fill="none"/>
+    <circle cx="46" cy="52" r="4.5" fill="#ffde3b"/><circle cx="74" cy="52" r="4.5" fill="#ffde3b"/>
+    <path d="M56 58 L60 66 L64 58" stroke="#33461a" stroke-width="2" fill="none"/>
+    <path d="M40 74 Q60 86 80 74 L78 80 Q60 92 42 80 Z" fill="#2a1a10"/>
+    <path d="M44 76 l3 6 l3 -5 M70 77 l3 5 l3 -6" fill="#f1ead0"/>
+    <path d="M34 28 L44 34 M40 22 l6 8" stroke="#3d521c" stroke-width="2"/>
+  </svg>`;
+
+  const roach = `
+  <svg viewBox="0 0 120 120" aria-hidden="true">
+    <rect width="120" height="120" fill="#1e1510"/>
+    <g stroke="#3a2214" stroke-width="3" fill="none">
+      <path d="M40 62 L16 50 M40 72 L12 76 M44 82 L22 100 M80 62 L104 50 M80 72 L108 76 M76 82 L98 100"/>
+      <path d="M52 34 Q36 10 20 12 M68 34 Q84 10 100 12" stroke="#5a3822" stroke-width="2"/>
+    </g>
+    <ellipse cx="60" cy="72" rx="24" ry="34" fill="#8a4a24" stroke="#2c1608" stroke-width="2.4"/>
+    <path d="M60 40 L60 104" stroke="#2c1608" stroke-width="2"/>
+    <ellipse cx="60" cy="40" rx="15" ry="11" fill="#6e3a1a" stroke="#2c1608" stroke-width="2"/>
+    <circle cx="53" cy="38" r="3.4" fill="#ff5d2a"/><circle cx="67" cy="38" r="3.4" fill="#ff5d2a"/>
+    <path d="M44 64 Q60 58 76 64" stroke="#c27a48" stroke-width="2" fill="none" opacity=".6"/>
+  </svg>`;
+
+  // Original vault-dweller portrait (generic jumpsuit hero, not a mascot)
+  const dweller = `
+  <svg viewBox="0 0 120 120" aria-hidden="true">
+    <rect width="120" height="120" fill="#0e1a2e"/>
+    <path d="M14 120 Q20 90 60 88 Q100 90 106 120 Z" fill="#1f5fb8" stroke="#0a2448" stroke-width="2"/>
+    <path d="M56 88 L60 120 L64 88" fill="#ffd34a"/>
+    <path d="M30 120 L36 96 M90 120 L84 96" stroke="#ffd34a" stroke-width="4"/>
+    <rect x="52" y="76" width="16" height="14" fill="#d9a77c"/>
+    <ellipse cx="60" cy="54" rx="22" ry="26" fill="#e2b48a" stroke="#4a2c14" stroke-width="2"/>
+    <path d="M37 50 Q36 24 60 24 Q86 24 84 50 Q78 34 62 36 Q46 34 37 50 Z" fill="#4a2c14"/>
+    <circle cx="51" cy="56" r="3" fill="#1d1d1d"/><circle cx="69" cy="56" r="3" fill="#1d1d1d"/>
+    <path d="M52 68 Q60 73 68 68" stroke="#7a3f1f" stroke-width="2.4" fill="none"/>
+    <rect x="22" y="100" width="20" height="13" rx="2" fill="#7b7650" stroke="#2c2a14" stroke-width="1.5"/>
+    <rect x="25" y="102" width="11" height="8" fill="#0b2a0f"/><path d="M26 108 l3 -3 l3 2 l3 -4" stroke="#54ff6b" stroke-width="1.2" fill="none"/>
+  </svg>`;
+
+  const raw = { crit, vault, cap, rad, pip, stim, ammo, quantum, radaway, nuke, barrel, raider, mutant, roach, dweller };
+  // Give every rendered copy unique gradient/filter ids so hidden copies never break visible ones.
+  let n = 0;
+  return new Proxy(raw, { get(t, k) {
+    const svg = t[k]; if (typeof svg !== 'string') return svg;
+    const sfx = '_' + (++n);
+    return svg.replace(/id="([^"]+)"/g, (m, id) => `id="${id}${sfx}"`).replace(/url\(#([^)]+)\)/g, (m, id) => `url(#${id}${sfx})`);
+  } });
+})();
+
+/* Wasteland Match — match-3 prototype. In-memory state only. */
+(() => {
+'use strict';
+
+// ---------- Config ----------
+const N = 8;
+const COLORS = ['vault', 'cap', 'rad', 'pip', 'stim', 'ammo'];
+const COLOR_LABEL = { vault: 'Vault Gear', cap: 'Bottle Cap', rad: 'Radiation', pip: 'Wrist Computer', stim: 'Stimpak', ammo: 'Ammo' };
+const SPECIALS = ['quantum', 'radaway', 'nuke', 'crit'];
+const SPECIAL_NAME = { quantum: 'Quantum Soda', radaway: 'RadAway', nuke: 'Mini Nuke', crit: 'Critical' };
+
+const FACTIONS = {
+  roach: { name: 'Mutated Vermin', art: 'roach', trait: 'Weak but relentless. Attacks every few moves.' },
+  raider: { name: 'Raiders', art: 'raider', trait: 'Fast, frequent attacks and they steal caps. Radiation tiles hit them for +50% damage.' },
+  mutant: { name: 'Super Mutants', art: 'mutant', trait: 'Heavy hitters that hurl radioactive barrels onto your board. Immune to Radiation tiles; Ammo deals +50%.' }
+};
+const ENEMY_POOL = {
+  roach: ['Giant Radroaches', 'Glow Ants', 'Bloated Flies', 'Mole Rat Pack', 'Glowing Scorpions', 'Swamp Lurkers'],
+  raider: ['Raider Scouts', 'Raider Gunners', 'Chem Gang Raiders', 'Scrap Marauders', 'Road Reavers', 'Raider Psychos', 'Rust Bandits', 'Torch Crew', 'Bone Collectors', 'Raider Warband'],
+  mutant: ['Super Mutant Brute', 'Mutant Hunters', 'Mutant Stalkers', 'Mutant Berserkers', 'Mutant Masters', 'Mutant Overlords']
+};
+
+// 10 regions x 6 battles = 60 battles. Last battle in each region is a boss.
+const REGIONS = [
+  { name: 'Vault 101', sub: 'Sealed underground shelter', color: '#38c8ff', motif: 'vault',
+    blurb: 'The vault door groans. Something got in through the reactor vents, and the Raiders outside have noticed.',
+    pattern: ['roach', 'roach', 'raider', 'roach', 'raider', 'raider'], boss: 'Raider Breacher Boss',
+    levels: ['Reactor Vent Infestation', 'Flooded Atrium', 'Raider Scouts', 'Hydroponics Swarm', 'Security Wing Standoff', 'Breach at the Vault Door'] },
+  { name: 'Capital Wasteland', sub: 'Ruined river capital', color: '#9dff4a', motif: 'ruins',
+    blurb: 'Collapsed monuments, flooded metro tunnels, and Super Mutant patrols that hurl leaking barrels.',
+    pattern: ['mutant', 'raider', 'mutant', 'raider', 'mutant', 'mutant'], boss: 'Mutant Behemoth',
+    levels: ['Metro Tunnel Patrol', 'Overpass Raider Camp', 'Collapsed Mall Ambush', 'River Bridge Toll', 'Monument Siege', 'The Rotunda Behemoth'] },
+  { name: 'The Strip', sub: 'Neon desert boulevard', color: '#ffc23a', motif: 'neon',
+    blurb: 'Casino lights still flicker in the desert. Chem-fueled gangs and mutant enforcers run the boulevard.',
+    pattern: ['raider', 'mutant', 'raider', 'raider', 'mutant', 'mutant'], boss: 'Mutant Warlord & Raider Court',
+    levels: ['Casino Gate Chem Gang', 'Neon Alley Stalkers', 'High Roller Heist', 'Showroom Shootout', 'Penthouse Guard', 'Warlord of the Strip'] },
+  { name: 'Rust Belt Rail Yards', sub: 'Derailed freight graveyard', color: '#ff8a4a', motif: 'rails',
+    blurb: 'Miles of rusted boxcars hide raider nests. Every switch tower is a sniper perch.',
+    pattern: ['raider', 'raider', 'mutant', 'raider', 'raider', 'raider'], boss: 'The Iron Conductor',
+    levels: ['Derailed Freight', 'Switchyard Snipers', 'Roundhouse Riot', 'Boxcar Hideout', 'Signal Tower Hold', 'The Iron Conductor'] },
+  { name: 'Sunken Metro', sub: 'Flooded transit tunnels', color: '#4ad8c8', motif: 'metro',
+    blurb: 'Black water, flickering lamps, and things nesting in the dark between stations.',
+    pattern: ['roach', 'mutant', 'raider', 'mutant', 'roach', 'mutant'], boss: 'The Deep Line Brute',
+    levels: ['Flooded Platform', 'Glow Ant Nest', 'Tunnel Rat Gang', 'Mutant Den', 'Drowned Depot', 'The Deep Line Brute'] },
+  { name: 'Glowing Crater', sub: 'Ground zero, still burning', color: '#b6ff3a', motif: 'crater',
+    blurb: 'The air crackles. Mutants thrive in the glow and the ground itself leaks barrels of waste.',
+    pattern: ['mutant', 'roach', 'mutant', 'mutant', 'raider', 'mutant'], boss: 'The Radiant Colossus',
+    levels: ['Crater Rim', 'Isotope Fields', 'Fallout Storm', 'Glass Dunes', 'Ground Zero Shrine', 'The Radiant Colossus'] },
+  { name: 'Scorched Badlands', sub: 'Sunbaked mesas and canyons', color: '#ff6a3a', motif: 'badlands',
+    blurb: 'Raider warbands rule the canyon roads, collecting tolls in caps and bone.',
+    pattern: ['raider', 'roach', 'raider', 'raider', 'mutant', 'raider'], boss: 'The Bone King',
+    levels: ['Dust Road Ambush', 'Scorpion Gulch', 'Burnt Trading Post', 'Mesa Lookout', 'Canyon Convoy', 'The Bone King'] },
+  { name: 'Ironworks Fortress', sub: 'Smoking foundry stronghold', color: '#ffa53a', motif: 'factory',
+    blurb: 'The old steel mill runs again, forging weapons for a mutant army.',
+    pattern: ['raider', 'mutant', 'mutant', 'raider', 'mutant', 'mutant'], boss: 'The Forge Tyrant',
+    levels: ['Slag Heap', 'Foundry Gate', 'Assembly Line Brawl', 'Smelter Bridge', 'Furnace Core', 'The Forge Tyrant'] },
+  { name: 'Cinder Dam', sub: 'Hydroelectric chokepoint', color: '#6aa8ff', motif: 'dam',
+    blurb: 'Whoever holds the turbines holds the power. Both factions want it.',
+    pattern: ['raider', 'mutant', 'raider', 'mutant', 'raider', 'raider'], boss: 'The Dam Overseer',
+    levels: ['Spillway Patrol', 'Turbine Hall', 'Floodgate Raiders', 'Control Room', 'Crest Road Siege', 'The Dam Overseer'] },
+  { name: 'Mutant Citadel', sub: 'Final stronghold', color: '#ff4aa8', motif: 'citadel',
+    blurb: 'The source of the mutant tide. End it here and the wasteland can breathe again.',
+    pattern: ['mutant', 'mutant', 'raider', 'mutant', 'mutant', 'mutant'], boss: 'The Citadel Master',
+    levels: ['Outer Walls', 'Vat Chambers', 'Raider Mercenaries', 'Throne Approach', 'Twin Generals', 'Master of the Citadel'] }
+];
+
+function buildLevels() {
+  const out = [];
+  REGIONS.forEach((reg, ri) => reg.levels.forEach((name, li) => {
+    const i = ri * 6 + li, boss = li === 5, faction = reg.pattern[li];
+    const pool = ENEMY_POOL[faction];
+    const tier = Math.min(pool.length - 1, Math.floor(i * pool.length / 60) + (li % 2));
+    let atk = (5 + i * 0.33) * (boss ? 1.25 : 1);
+    let every = 3;
+    if (faction === 'raider') { atk *= 0.85; every = i >= 10 ? 2 : 3; }
+    if (faction === 'mutant') { atk *= 1.15; every = i >= 30 ? 3 : 4; }
+    if (faction === 'roach') { atk *= 0.8; every = i >= 20 ? 2 : 3; }
+    const lv = {
+      key: i, region: ri, idx: li, name, boss, faction,
+      enemy: boss ? reg.boss : pool[tier],
+      hp: Math.round((70 + i * 6) * (boss ? 1.4 : 1)),
+      atk: Math.max(3, Math.round(atk)), every,
+      barrels: faction === 'roach' && i < 6 ? 0 : Math.min(7, Math.floor(i / 6) + (boss ? 2 : 0)),
+      throwN: faction === 'mutant' ? 1 + (i >= 20 ? 1 : 0) + (boss && i >= 10 ? 1 : 0) : (faction === 'raider' && i >= 40 ? 1 : 0),
+      steal: faction === 'raider' ? 5 + Math.floor(i / 4) : 0
+    };
+    out.push(lv);
+  }));
+  return out;
+}
+const ALL_LEVELS = buildLevels();
+const TOTAL = ALL_LEVELS.length;
+
+// ---------- Perks ----------
+const PERKS = [
+  { id: 'tough', name: 'Toughness', max: 3, cost: 50, unlock: 0, desc: '+20 max HP per rank.' },
+  { id: 'gun', name: 'Gunslinger', max: 3, cost: 70, unlock: 0, desc: '+15% tile damage per rank.' },
+  { id: 'medic', name: 'Field Medic', max: 2, cost: 50, unlock: 0, desc: 'Stimpaks heal +50% per rank.' },
+  { id: 'radres', name: 'Rad Resistance', max: 2, cost: 60, unlock: 1, desc: 'Barrel exposure damage -50% per rank.' },
+  { id: 'scrounger', name: 'Scrounger', max: 3, cost: 45, unlock: 2, desc: '+1 extra cap per Cap tile per rank.' },
+  { id: 'critp', name: 'Better Criticals', max: 3, cost: 65, unlock: 3, desc: 'Critical strikes deal +50% and purge +1 barrel per rank.' },
+  { id: 'quick', name: 'Quick Hands', max: 3, cost: 55, unlock: 4, desc: 'V.A.T.S. charges 25% faster per rank.' },
+  { id: 'iron', name: 'Iron Skin', max: 3, cost: 80, unlock: 6, desc: 'Enemy attacks deal 2 less damage per rank.' },
+  { id: 'demo', name: 'Demolition Expert', max: 2, cost: 85, unlock: 8, desc: 'Tiles cleared by special tiles deal +30% per rank.' },
+  { id: 'buster', name: 'Barrel Buster', max: 2, cost: 60, unlock: 10, desc: 'Rank 1: matches crush barrels in one hit. Rank 2: crushed barrels deal +4 damage.' },
+  { id: 'life', name: 'Lifegiver', max: 3, cost: 90, unlock: 12, desc: 'Regenerate 1 HP every move per rank.' },
+  { id: 'sniper', name: 'Sniper', max: 2, cost: 100, unlock: 15, desc: '+1 V.A.T.S. shot per rank.' },
+  { id: 'dodge', name: 'Moving Target', max: 2, cost: 95, unlock: 18, desc: '12% chance per rank to dodge an enemy attack.' },
+  { id: 'fortune', name: 'Fortune Finder', max: 2, cost: 75, unlock: 21, desc: '+25% victory caps per rank.' },
+  { id: 'hoarder', name: 'Ammo Hoarder', max: 3, cost: 70, unlock: 24, desc: 'Ammo tiles deal +1 damage per rank.' },
+  { id: 'quarter', name: 'Quartermaster', max: 2, cost: 120, unlock: 27, desc: 'Start each battle with 1 random special tile per rank.' },
+  { id: 'rage', name: 'Nerd Rage', max: 1, cost: 110, unlock: 30, desc: 'Below 30% HP, all damage +50%.' },
+  { id: 'stranger', name: 'Mysterious Stranger', max: 1, cost: 150, unlock: 36, desc: '10% chance each move that a stranger fires a heavy shot.' },
+  { id: 'chem', name: 'Chemist', max: 2, cost: 100, unlock: 42, desc: 'RadAway heals +6 more and blasts a wider area per rank.' },
+  { id: 'lastStand', name: 'Last Stand', max: 1, cost: 160, unlock: 48, desc: 'Once per battle, survive a lethal hit with 1 HP.' }
+];
+const PERK_BY_ID = Object.fromEntries(PERKS.map((p) => [p.id, p]));
+
+// ---------- Persistent (in-memory) campaign ----------
+const campaign = { caps: 0, stars: Array(TOTAL).fill(0), unlocked: 1, perks: {}, selected: 0, region: 0, sound: true, seenManual: false };
+const rank = (id) => campaign.perks[id] || 0;
+const victories = () => campaign.stars.filter((s) => s > 0).length;
+const perkCost = (p, discount = 1) => Math.round(p.cost * (rank(p.id) + 1) * discount);
+const perkAvailable = (p) => victories() >= p.unlock && rank(p.id) < p.max;
+
+// ---------- Helpers ----------
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const rnd = (n) => Math.floor(Math.random() * n);
+const key = (r, c) => r * N + c;
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// ---------- Audio ----------
+let actx = null;
+function beep(freq = 440, dur = 0.08, type = 'square', vol = 0.05, slide = 0) {
+  if (!campaign.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = freq;
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), actx.currentTime + dur);
+    g.gain.value = vol; g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
+    o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+  } catch (e) { /* audio unavailable */ }
+}
+const sfx = {
+  select: () => beep(660, 0.05, 'square', 0.03),
+  swap: () => beep(420, 0.06, 'triangle', 0.05),
+  bad: () => beep(140, 0.15, 'sawtooth', 0.04),
+  match: (n) => beep(500 + n * 90, 0.09, 'square', 0.04),
+  special: () => { beep(300, 0.3, 'sawtooth', 0.05, 900); },
+  crit: () => { beep(1200, 0.06, 'square', 0.06); setTimeout(() => beep(1600, 0.12, 'square', 0.06, -600), 70); },
+  boom: () => beep(120, 0.4, 'sawtooth', 0.07, -80),
+  hurt: () => beep(90, 0.25, 'square', 0.06, -40),
+  buy: () => [660, 880].forEach((f, i) => setTimeout(() => beep(f, 0.08, 'square', 0.05), i * 80)),
+  win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.16, 'square', 0.05), i * 120)),
+  lose: () => [392, 330, 262, 196].forEach((f, i) => setTimeout(() => beep(f, 0.22, 'triangle', 0.06), i * 160))
+};
+
+// ---------- Save codes ----------
+// Browser storage is unavailable in the hosting sandbox, so progress is packed into a short code.
+const SAVE_ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+function encodeSave() {
+  let bits = '';
+  const put = (v, n) => { bits += Math.max(0, Math.min(v, 2 ** n - 1)).toString(2).padStart(n, '0'); };
+  put(1, 4); put(campaign.unlocked, 6); put(campaign.caps, 20); put(campaign.seenManual ? 1 : 0, 1);
+  campaign.stars.forEach((st) => put(st, 2));
+  PERKS.forEach((pk) => put(rank(pk.id), 3));
+  let sum = 0; for (let i = 0; i < bits.length; i++) sum = (sum * 31 + (bits[i] === '1' ? 7 : 3) + i) % 1024;
+  put(sum, 10);
+  while (bits.length % 5) bits += '0';
+  let out = '';
+  for (let i = 0; i < bits.length; i += 5) out += SAVE_ABC[parseInt(bits.slice(i, i + 5), 2)];
+  return out.match(/.{1,4}/g).join('-');
+}
+function decodeSave(code) {
+  const clean = String(code || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+  let bits = '';
+  for (const ch of clean) { const v = SAVE_ABC.indexOf(ch); if (v < 0) return null; bits += v.toString(2).padStart(5, '0'); }
+  const bodyLen = 4 + 6 + 20 + 1 + TOTAL * 2 + PERKS.length * 3;
+  if (bits.length < bodyLen + 10) return null;
+  let pos = 0; const get = (n) => { const v = parseInt(bits.slice(pos, pos + n), 2); pos += n; return v; };
+  const body = bits.slice(0, bodyLen);
+  let sum = 0; for (let i = 0; i < body.length; i++) sum = (sum * 31 + (body[i] === '1' ? 7 : 3) + i) % 1024;
+  if (get(4) !== 1) return null;
+  const unlocked = get(6), caps = get(20), seen = get(1);
+  const stars = Array.from({ length: TOTAL }, () => get(2));
+  const perks = {}; PERKS.forEach((pk) => { const r = get(3); if (r) perks[pk.id] = Math.min(r, pk.max); });
+  if (get(10) !== sum || unlocked < 1 || unlocked > TOTAL) return null;
+  return { unlocked, caps, seenManual: !!seen, stars, perks };
+}
+function applySave(d) {
+  campaign.unlocked = d.unlocked; campaign.caps = d.caps; campaign.stars = d.stars; campaign.perks = d.perks;
+  campaign.seenManual = d.seenManual || campaign.seenManual;
+  campaign.selected = Math.min(d.unlocked - 1, TOTAL - 1);
+  campaign.region = ALL_LEVELS[campaign.selected].region;
+}
+// Mirror the code into the address so a refresh or bookmark of the direct link restores progress.
+// Installed builds can provide window.WM_STORAGE = { load(), save(code), clear() } for automatic on-device saves.
+const STORE = window.WM_STORAGE || null;
+function persistSave() {
+  const code = encodeSave();
+  if (STORE) { try { STORE.save(code); } catch (e) { /* storage full or blocked: code box still works */ } }
+  else { try { history.replaceState(null, '', '#save=' + code); } catch (e) { /* framed or blocked: code box still works */ } }
+  return code;
+}
+function resetProgress() {
+  campaign.caps = 0; campaign.stars = Array(TOTAL).fill(0); campaign.unlocked = 1; campaign.perks = {};
+  campaign.selected = 0; campaign.region = 0;
+  if (STORE) { try { STORE.clear(); } catch (e) { /* ignore */ } }
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
+}
+function saveBoxHTML(code) {
+  return `<div class="section-label">SAVE CODE</div>
+    <div class="save-box"><code class="save-code" id="save-code">${code}</code><button class="btn small" id="btn-copy-save" type="button">COPY</button></div>
+    <p class="save-hint">${STORE ? 'Progress saves automatically on this device. Keep this code as a backup or to move to another phone.' : 'Progress auto-saves to this code. To continue later, choose CONTINUE on the title screen and paste it.'}</p>`;
+}
+function bindSaveBox() {
+  const btn = $('btn-copy-save'); if (!btn) return;
+  btn.addEventListener('click', async () => {
+    const code = $('save-code').textContent;
+    let ok = false;
+    try { await navigator.clipboard.writeText(code); ok = true; } catch (e) { /* clipboard blocked */ }
+    if (!ok) {
+      const r = document.createRange(); r.selectNodeContents($('save-code'));
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    }
+    btn.textContent = ok ? 'COPIED' : 'SELECTED';
+    sfx.select();
+    setTimeout(() => { if (btn.isConnected) btn.textContent = 'COPY'; }, 1600);
+  });
+}
+function refreshSaveBox() { const el = $('save-code'); const code = persistSave(); if (el) el.textContent = code; }
+function openSaveModal() {
+  modal('SAVE GAME', saveBoxHTML(persistSave()) + `<button class="btn small danger-link" id="btn-reset" type="button">START OVER…</button>`, [{ label: '> DONE', primary: true }]);
+  bindSaveBox();
+  $('btn-reset').addEventListener('click', () => {
+    modal('START OVER?', '<p>Erase all levels, stars, caps and perks and begin again at Vault 101? Copy your save code first if you might want it back.</p>',
+      [{ label: 'KEEP PROGRESS', onClick: openSaveModal }, { label: '> ERASE AND RESTART', primary: true, onClick: () => { resetProgress(); toMap(); } }]);
+  });
+}
+function openContinue() {
+  modal('CONTINUE', `<p>Paste the save code from your last session.</p>
+    <input class="save-input" id="save-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-…" aria-label="Save code">
+    <p class="save-error" id="save-error" role="alert" hidden>That code doesn't check out. Make sure the whole code is pasted.</p>
+    <button class="btn primary" id="btn-load-save" type="button">&gt; LOAD SAVE</button>`, [{ label: 'CANCEL' }]);
+  const inp = $('save-input'); inp.focus();
+  const load = () => {
+    const d = decodeSave(inp.value);
+    if (!d) { $('save-error').hidden = false; sfx.bad(); return; }
+    applySave(d); persistSave(); closeModal(); sfx.select(); toMap();
+  };
+  $('btn-load-save').addEventListener('click', load);
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') load(); });
+}
+
+// ---------- Screens ----------
+function show(id) {
+  document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
+  window.scrollTo(0, 0);
+}
+
+function modal(title, bodyHTML, actions) {
+  $('modal-title').textContent = title;
+  $('modal-body').innerHTML = bodyHTML;
+  const act = $('modal-actions');
+  act.innerHTML = '';
+  actions.forEach(({ label, primary, onClick }) => {
+    const b = document.createElement('button');
+    b.className = 'btn' + (primary ? ' primary' : '');
+    b.textContent = label;
+    b.addEventListener('click', () => { closeModal(); onClick && onClick(); });
+    act.appendChild(b);
+  });
+  $('modal').hidden = false;
+  const first = act.querySelector('button.primary') || act.querySelector('button');
+  first && first.focus();
+}
+function closeModal() { $('modal').hidden = true; }
+
+function manualHTML() {
+  const item = (ico, title, text) => `<div class="manual-item"><div class="ico">${ICONS[ico]}</div><div><b>${title}</b>${text}</div></div>`;
+  return `
+  <p>Swap two neighboring tiles to line up 3 or more, or form a 2x2 square. Every match fires at the enemy. Enemies strike back on a countdown, so finish them before your HP runs out.</p>
+  <div class="section-label">SUPPLY TILES</div>
+  <div class="manual-grid">
+    ${item('vault', 'Vault Gear', '3 damage per tile.')}
+    ${item('ammo', 'Ammo', '4 damage per tile.')}
+    ${item('cap', 'Bottle Cap', '1 damage, +1 cap to spend on perks.')}
+    ${item('rad', 'Radiation', '3 damage. Raiders take +50%, Super Mutants are immune.')}
+    ${item('pip', 'Wrist Computer', '1 damage, charges V.A.T.S. for a big strike.')}
+    ${item('stim', 'Stimpak', 'Heals you 2 HP per tile.')}
+  </div>
+  <div class="section-label">SPECIAL TILES</div>
+  <div class="manual-grid">
+    ${item('crit', 'Critical (2x2 square)', 'Swap or double-tap for a critical strike that destroys random radiation barrels.')}
+    ${item('quantum', 'Quantum Soda (match 4)', 'Swap or double-tap it to clear its entire row.')}
+    ${item('radaway', 'RadAway (L or T match)', 'Purges every radiation barrel on the board, blasts a 3x3 area, heals 6.')}
+    ${item('nuke', 'Mini Nuke (match 5)', 'Swap with a tile to wipe every tile of that type.')}
+    ${item('barrel', 'Radiation Barrel', 'Blocks swaps and irradiates you each enemy attack. Break it with adjacent matches, Criticals or RadAway.')}
+  </div>
+  <div class="section-label">PERKS</div>
+  <p>Win battles to earn caps. After every victory a supply drop offers discounted perks, and new perks unlock as you clear more of the wasteland.</p>`;
+}
+
+// ---------- Map ----------
+const NODE_POS = [[130, 520], [320, 400], [500, 500], [690, 340], [870, 440], [1060, 220]];
+
+function regionScene(reg) {
+  const c = reg.color;
+  const base = `<rect x="0" y="0" width="1200" height="700" fill="#080d07"/>
+    <rect x="0" y="0" width="1200" height="700" fill="${c}" opacity=".05"/>`;
+  const g = (inner, op = 0.35) => `<g stroke="${c}" stroke-width="2" fill="none" opacity="${op}">${inner}</g>`;
+  const scenes = {
+    vault: g(`${Array.from({ length: 9 }, (_, i) => `<line x1="0" y1="${80 * i + 30}" x2="1200" y2="${80 * i + 30}"/>`).join('')}`, 0.2) +
+      `<g transform="translate(820 60) scale(4)" opacity=".35">${ICONS.vault.replace('<svg', '<svg width="64" height="64"')}</g>`,
+    ruins: g(`<path d="M300 160 Q400 40 500 160 Z"/><rect x="280" y="158" width="240" height="40"/><rect x="300" y="198" width="18" height="110"/><rect x="360" y="198" width="18" height="110"/><rect x="420" y="198" width="18" height="110"/><rect x="480" y="198" width="18" height="110"/><rect x="900" y="60" width="26" height="260"/><path d="M913 30 L900 60 L926 60 Z"/>`) +
+      `<path d="M0 640 L80 560 L140 600 L240 520 L320 590 L420 500 L520 580 L640 540 L760 600 L880 560 L1000 610 L1100 540 L1200 590 L1200 700 L0 700 Z" fill="#141f10"/>`,
+    neon: g(`<rect x="120" y="90" width="70" height="230"/><rect x="980" y="60" width="80" height="260"/><path d="M500 300 L500 120 L580 50 L660 120 L660 300"/>`, 0.5) +
+      `<text x="580" y="170" text-anchor="middle" fill="#ff5fae" font-family="VT323" font-size="36" opacity=".6">CASINO</text><g fill="#ff5fae" opacity=".5"><circle cx="155" cy="120" r="7"/><circle cx="155" cy="170" r="7"/><circle cx="155" cy="220" r="7"/><circle cx="1020" cy="100" r="8"/><circle cx="1020" cy="160" r="8"/></g>`,
+    rails: g(`<path d="M0 620 L1200 560 M0 650 L1200 590"/>${Array.from({ length: 24 }, (_, i) => `<line x1="${i * 52}" y1="${616 - i * 2.6}" x2="${i * 52 + 8}" y2="${655 - i * 2.6}"/>`).join('')}<rect x="180" y="180" width="160" height="70" rx="6"/><rect x="360" y="190" width="150" height="60" rx="6" transform="rotate(8 435 220)"/><rect x="900" y="80" width="20" height="200"/><rect x="880" y="60" width="60" height="30"/>`),
+    metro: g(`<path d="M0 300 Q600 60 1200 300"/><path d="M0 340 Q600 100 1200 340"/>${Array.from({ length: 6 }, (_, i) => `<circle cx="${150 + i * 190}" cy="120" r="12"/>`).join('')}`) +
+      `<rect x="0" y="600" width="1200" height="100" fill="${c}" opacity=".08"/>`,
+    crater: `<ellipse cx="600" cy="420" rx="520" ry="200" fill="${c}" opacity=".06"/><ellipse cx="600" cy="420" rx="300" ry="110" fill="${c}" opacity=".08"/>` +
+      g(`<ellipse cx="600" cy="420" rx="520" ry="200"/><path d="M560 120 Q600 40 640 120 Q700 160 600 200 Q500 160 560 120 Z"/>`),
+    badlands: `<path d="M0 560 L120 560 L160 420 L340 420 L380 560 L700 560 L740 470 L900 470 L940 560 L1200 560 L1200 700 L0 700 Z" fill="#2a140a" opacity=".8"/>` +
+      g(`<circle cx="1000" cy="140" r="60"/>`),
+    factory: g(`<rect x="140" y="200" width="260" height="160"/><rect x="180" y="60" width="30" height="140"/><rect x="260" y="40" width="30" height="160"/><rect x="340" y="80" width="30" height="120"/><path d="M800 360 L800 220 L870 260 L870 220 L940 260 L940 220 L1010 260 L1010 360 Z"/>`) +
+      `<g fill="#555" opacity=".25"><circle cx="195" cy="40" r="22"/><circle cx="275" cy="20" r="26"/></g>`,
+    dam: g(`<path d="M200 120 L1000 120 L1060 420 L140 420 Z"/>${Array.from({ length: 8 }, (_, i) => `<line x1="${260 + i * 95}" y1="120" x2="${240 + i * 100}" y2="420"/>`).join('')}`) +
+      `<rect x="140" y="420" width="920" height="200" fill="${c}" opacity=".08"/>`,
+    citadel: g(`<path d="M300 400 L300 180 L360 140 L420 180 L420 400 M780 400 L780 180 L840 140 L900 180 L900 400 M420 260 L780 260 M520 260 L520 80 L600 30 L680 80 L680 260"/>`, 0.45)
+  };
+  return base + (scenes[reg.motif] || '') +
+    `<rect x="20" y="20" width="420" height="56" fill="#050805" stroke="${c}" opacity=".9"/>
+     <text x="40" y="58" fill="${c}" font-family="VT323" font-size="34">${reg.name.toUpperCase()}</text>`;
+}
+
+function regionUnlocked(ri) { return ri * 6 < campaign.unlocked; }
+
+function buildRegionTabs() {
+  const tabs = $('region-tabs');
+  tabs.innerHTML = REGIONS.map((reg, ri) => {
+    const open = regionUnlocked(ri);
+    const st = campaign.stars.slice(ri * 6, ri * 6 + 6).reduce((a, b) => a + b, 0);
+    return `<button class="region-tab ${ri === campaign.region ? 'on' : ''}" data-ri="${ri}" ${open ? '' : 'disabled'} style="--rc:${reg.color}" aria-pressed="${ri === campaign.region}">
+      <span class="rt-num">${ri + 1}</span><span class="rt-name">${open ? reg.name : 'Locked'}</span><span class="rt-stars">${open ? st + '/18★' : '—'}</span></button>`;
+  }).join('');
+  tabs.querySelectorAll('.region-tab').forEach((b) => b.addEventListener('click', () => {
+    const ri = +b.dataset.ri;
+    if (!regionUnlocked(ri)) return;
+    campaign.region = ri;
+    campaign.selected = Math.min(campaign.unlocked - 1, ri * 6 + 5);
+    if (campaign.selected < ri * 6) campaign.selected = ri * 6;
+    // pick first unplayed in region if any
+    for (let i = ri * 6; i < ri * 6 + 6 && i < campaign.unlocked; i++) { if (!campaign.stars[i]) { campaign.selected = i; break; } }
+    sfx.select(); buildMap(); renderPanel();
+  }));
+}
+
+function buildMap() {
+  const svg = $('map-svg');
+  const ri = campaign.region, reg = REGIONS[ri];
+  const lvls = ALL_LEVELS.slice(ri * 6, ri * 6 + 6);
+  const pathD = 'M' + NODE_POS.map(([x, y]) => `${x} ${y}`).join(' L ');
+  const doneInRegion = Math.max(0, Math.min(6, campaign.unlocked - ri * 6));
+  const progressD = 'M' + NODE_POS.slice(0, doneInRegion).map(([x, y]) => `${x} ${y}`).join(' L ');
+  const nodes = lvls.map((lv, j) => {
+    const [x, y] = NODE_POS[j];
+    const i = lv.key;
+    const locked = i >= campaign.unlocked;
+    const col = reg.color;
+    const st = campaign.stars[i];
+    const sel = campaign.selected === i;
+    const art = FACTIONS[lv.faction].art;
+    const R = lv.boss ? 44 : 34, r2 = R - 7;
+    return `<g class="node ${locked ? 'locked' : ''}" data-i="${i}" tabindex="${locked ? -1 : 0}" role="button" aria-label="Battle ${ri + 1}-${j + 1}: ${lv.name}${locked ? ' (locked)' : ''}">
+      ${!locked && st === 0 ? `<circle class="pulse" cx="${x}" cy="${y}" r="${R + 2}" fill="none" stroke="${col}" stroke-width="3"/>` : ''}
+      <circle class="node-ring" cx="${x}" cy="${y}" r="${R}" fill="#050805" stroke="${sel ? '#fff' : col}" stroke-width="${sel ? 4 : 3}"/>
+      <clipPath id="cp${i}"><circle cx="${x}" cy="${y}" r="${r2}"/></clipPath>
+      <g clip-path="url(#cp${i})"><g transform="translate(${x - r2} ${y - r2}) scale(${(r2 * 2) / 120})">${locked ? '<rect width="120" height="120" fill="#111"/><text x="60" y="80" text-anchor="middle" fill="#555" font-size="64" font-family="VT323">?</text>' : ICONS[art].replace(/<svg[^>]*>/, '').replace('</svg>', '')}</g></g>
+      <text x="${x}" y="${y + R + 24}" text-anchor="middle" font-family="VT323" font-size="24" fill="${locked ? '#445' : '#ffc23a'}">${locked ? `${ri + 1}-${j + 1}` : '★'.repeat(st) + '☆'.repeat(3 - st)}</text>
+      <text x="${x}" y="${y - R - 10}" text-anchor="middle" font-family="VT323" font-size="22" fill="${col}">${lv.boss ? 'BOSS ' : ''}${ri + 1}-${j + 1}</text>
+    </g>`;
+  }).join('');
+  svg.innerHTML = `${regionScene(reg)}
+    <path d="${pathD}" stroke="#2a3a22" stroke-width="6" fill="none" stroke-dasharray="2 14" stroke-linecap="round"/>
+    ${doneInRegion > 1 ? `<path d="${progressD}" stroke="${reg.color}" stroke-width="4" fill="none" stroke-dasharray="2 12" stroke-linecap="round" opacity=".8"/>` : ''}
+    ${nodes}`;
+  svg.querySelectorAll('.node').forEach((gEl) => {
+    const i = +gEl.dataset.i;
+    const go = () => { if (i < campaign.unlocked) { campaign.selected = i; sfx.select(); buildMap(); renderPanel(); } else sfx.bad(); };
+    gEl.addEventListener('click', go);
+    gEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+  buildRegionTabs();
+  $('map-caps').textContent = campaign.caps;
+  $('map-stars').textContent = campaign.stars.reduce((a, b) => a + b, 0);
+  $('map-stars-total').textContent = TOTAL * 3;
+}
+
+function renderPanel() {
+  const lv = ALL_LEVELS[campaign.selected];
+  const reg = REGIONS[lv.region];
+  const fac = FACTIONS[lv.faction];
+  const st = campaign.stars[lv.key];
+  $('map-panel').innerHTML = `
+    <div class="region" style="color:${reg.color}">REGION ${lv.region + 1} · ${reg.name.toUpperCase()} // BATTLE ${lv.idx + 1}/6</div>
+    <h3>${lv.name}</h3>
+    <p>${reg.blurb}</p>
+    <div class="enemy-card"><div class="pic">${ICONS[fac.art]}</div><div><b style="color:var(--green)">${lv.enemy}</b><br><small style="color:var(--muted)">${fac.name}${lv.boss ? ' · BOSS' : ''}</small></div></div>
+    <dl>
+      <dt>Enemy HP</dt><dd>${lv.hp}</dd>
+      <dt>Attack</dt><dd>${lv.atk} dmg every ${lv.every} moves</dd>
+      <dt>Rad barrels</dt><dd>${lv.barrels} at start${lv.throwN ? `, throws ${lv.throwN} per attack` : ''}</dd>
+      ${lv.steal ? `<dt>Steals</dt><dd>${lv.steal} caps per attack</dd>` : ''}
+      <dt>Best</dt><dd class="stars">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</dd>
+    </dl>
+    <p class="trait" style="display:block">${fac.trait}</p>
+    <button class="btn primary" id="btn-fight">&gt; ENGAGE ${fac.name.toUpperCase()}</button>`;
+  $('btn-fight').addEventListener('click', () => startBattle(lv.key));
+}
+
+// ---------- Perk shop ----------
+function perkRowHTML(p, discount, lockedText) {
+  const r = rank(p.id);
+  const pips = Array.from({ length: p.max }, (_, i) => `<span class="pip ${i < r ? 'on' : ''}"></span>`).join('');
+  let btn;
+  if (lockedText) btn = `<button class="btn small" disabled>${lockedText}</button>`;
+  else if (r >= p.max) btn = `<button class="btn small" disabled>MAXED</button>`;
+  else {
+    const cost = perkCost(p, discount);
+    btn = `<button class="btn small" data-perk="${p.id}" data-cost="${cost}" ${campaign.caps < cost ? 'disabled' : ''}>${discount < 1 ? `<s>${perkCost(p)}</s> ` : ''}${cost} CAPS</button>`;
+  }
+  return `<div class="perk ${lockedText ? 'locked' : ''}"><div><b>${p.name}</b> <span class="pips">${pips}</span><p>${p.desc}</p></div>${btn}</div>`;
+}
+function bindPerkButtons(container, rerender) {
+  container.querySelectorAll('[data-perk]').forEach((b) => b.addEventListener('click', () => {
+    const p = PERK_BY_ID[b.dataset.perk], cost = +b.dataset.cost;
+    if (campaign.caps >= cost && rank(p.id) < p.max) {
+      campaign.caps -= cost; campaign.perks[p.id] = rank(p.id) + 1; sfx.buy(); rerender(); refreshSaveBox();
+    }
+  }));
+}
+function openPerks() {
+  const render = () => {
+    const v = victories();
+    const html = `<p>Spend bottle caps on permanent perks. You have <b style="color:var(--amber)">${campaign.caps}</b> caps and ${v} victor${v === 1 ? 'y' : 'ies'}.</p>
+      <div class="perk-list">${PERKS.map((p) => perkRowHTML(p, 1, v < p.unlock ? `${p.unlock} WINS` : null)).join('')}</div>`;
+    $('modal-body').innerHTML = html;
+    bindPerkButtons($('modal-body'), () => { render(); buildMap(); });
+  };
+  modal('PERK CHART', '', [{ label: 'CLOSE', primary: true }]);
+  render();
+}
+function supplyDropOffers() {
+  const avail = PERKS.filter(perkAvailable);
+  // favor newly unlocked perks
+  const fresh = avail.filter((p) => p.unlock > 0 && p.unlock >= victories() - 3 && rank(p.id) === 0);
+  const rest = shuffle(avail.filter((p) => !fresh.includes(p)));
+  return [...shuffle(fresh), ...rest].slice(0, 3);
+}
+
+// ---------- Battle state ----------
+let B = null;
+let uid = 0;
+
+function makeTile(kind, color) { return { id: ++uid, kind, color: color ?? null, hp: kind === 'barrel' ? 2 : 0, el: null }; }
+
+function startBattle(levelKey) {
+  const lv = ALL_LEVELS[levelKey];
+  const maxHp = 100 + 20 * rank('tough');
+  campaign.selected = levelKey; campaign.region = lv.region;
+  B = {
+    lv, grid: [], busy: false, selected: null, moves: 0,
+    enemyHp: lv.hp, enemyMax: lv.hp, hp: maxHp, maxHp,
+    countdown: lv.every, vats: 0, capsEarned: 0, over: false, hintTimer: null, lastStandUsed: false
+  };
+  $('level-title').textContent = `${lv.region + 1}-${lv.idx + 1} ${REGIONS[lv.region].name.toUpperCase()} — ${lv.name}`;
+  $('enemy-portrait').innerHTML = ICONS[FACTIONS[lv.faction].art];
+  $('player-portrait').innerHTML = ICONS.dweller;
+  $('enemy-name').textContent = lv.enemy;
+  $('enemy-faction').textContent = FACTIONS[lv.faction].name.toUpperCase() + (lv.boss ? ' · BOSS' : '');
+  $('enemy-trait').textContent = FACTIONS[lv.faction].trait;
+  $('log').innerHTML = 'Match 3+ in a line or a 2x2 square. Square = Critical, 4 = Quantum Soda, L/T = RadAway, 5 = Mini Nuke.';
+  initGrid();
+  for (let i = 0; i < rank('quarter'); i++) {
+    const r = 2 + rnd(6), c = rnd(N);
+    if (B.grid[r][c].kind === 'tile') B.grid[r][c] = makeTile(SPECIALS[rnd(SPECIALS.length)]);
+  }
+  renderBoard(true);
+  updateHUD();
+  show('screen-battle');
+  banner(lv.boss ? 'BOSS FIGHT' : 'ENGAGE');
+  resetHint();
+}
+
+function initGrid() {
+  const g = B.grid = [];
+  for (let r = 0; r < N; r++) {
+    g.push([]);
+    for (let c = 0; c < N; c++) {
+      let color;
+      do { color = COLORS[rnd(COLORS.length)]; }
+      while ((c >= 2 && g[r][c - 1].color === color && g[r][c - 2].color === color) ||
+             (r >= 2 && g[r - 1][c].color === color && g[r - 2][c].color === color) ||
+             (r >= 1 && c >= 1 && g[r - 1][c - 1].color === color && g[r - 1][c].color === color && g[r][c - 1].color === color));
+      g[r].push(makeTile('tile', color));
+    }
+  }
+  placeBarrels(B.lv.barrels, true);
+  if (!hasMoves()) initGrid();
+}
+
+function placeBarrels(n, initial) {
+  const cand = [];
+  for (let r = initial ? 2 : 0; r < N; r++) for (let c = 0; c < N; c++) if (B.grid[r][c].kind === 'tile') cand.push([r, c]);
+  const placed = [];
+  for (let i = 0; i < n && cand.length; i++) {
+    const [r, c] = cand.splice(rnd(cand.length), 1)[0];
+    const old = B.grid[r][c];
+    if (old.el) old.el.remove();
+    B.grid[r][c] = makeTile('barrel');
+    placed.push([r, c]);
+  }
+  return placed;
+}
+
+// ---------- Rendering ----------
+function tileSVG(t) { return t.kind === 'tile' ? ICONS[t.color] : ICONS[t.kind]; }
+function ensureEl(t, r, c, fromRow) {
+  if (!t.el) {
+    const el = document.createElement('div');
+    el.className = `tile k-${t.kind === 'tile' ? t.color : t.kind}` + (SPECIALS.includes(t.kind) ? ' special' : '');
+    el.innerHTML = `<div class="inner">${tileSVG(t)}</div>` + (t.kind === 'barrel' ? `<span class="hp-pip">${t.hp}</span>` : '');
+    el.setAttribute('role', 'gridcell');
+    el.setAttribute('aria-label', t.kind === 'tile' ? COLOR_LABEL[t.color] : (SPECIAL_NAME[t.kind] || 'Radiation barrel'));
+    el.classList.add('notrans');
+    el.style.setProperty('--r', fromRow ?? r);
+    el.style.setProperty('--c', c);
+    $('board').appendChild(el);
+    t.el = el;
+    void el.offsetWidth;
+    el.classList.remove('notrans');
+  }
+  t.el.dataset.r = r; t.el.dataset.c = c;
+  t.el.style.setProperty('--r', r);
+  t.el.style.setProperty('--c', c);
+}
+function renderBoard(fresh) {
+  if (fresh) $('board').innerHTML = '';
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const t = B.grid[r][c];
+    if (fresh) t.el = null;
+    if (t) ensureEl(t, r, c, fresh ? r - N : undefined);
+  }
+}
+
+function enemyAtk() { return Math.max(1, B.lv.atk - 2 * rank('iron')); }
+function updateHUD() {
+  const e = Math.max(0, B.enemyHp), p = Math.max(0, B.hp);
+  $('enemy-hp-fill').style.width = (e / B.enemyMax * 100) + '%';
+  $('enemy-hp-text').textContent = `${Math.ceil(e)} / ${B.enemyMax}`;
+  $('player-hp-fill').style.width = (p / B.maxHp * 100) + '%';
+  $('player-hp-text').textContent = `${Math.ceil(p)} / ${B.maxHp}`;
+  $('vats-fill').style.width = Math.min(100, B.vats) + '%';
+  $('vats-text').textContent = `V.A.T.S. ${Math.min(100, Math.floor(B.vats))}%`;
+  $('btn-vats').disabled = B.vats < 100 || B.busy || B.over;
+  const it = $('enemy-intent');
+  it.innerHTML = `Attacks in <b>${B.countdown}</b> move${B.countdown === 1 ? '' : 's'} for ${enemyAtk()}`;
+  it.classList.toggle('soon', B.countdown === 1);
+  $('rads').innerHTML = `Rad barrels: <b>${countBarrels()}</b>`;
+  $('bt-caps').textContent = campaign.caps;
+  $('bt-moves').textContent = B.moves;
+}
+function countBarrels() { let n = 0; for (const row of B.grid) for (const t of row) if (t && t.kind === 'barrel') n++; return n; }
+
+function floater(side, text, cls) {
+  const box = $(side + '-floaters');
+  const f = document.createElement('div');
+  f.className = 'floater ' + cls;
+  f.textContent = text;
+  f.style.left = (35 + Math.random() * 30) + '%';
+  box.appendChild(f);
+  setTimeout(() => f.remove(), 1200);
+}
+function banner(text) {
+  const b = $('banner');
+  b.textContent = text; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+}
+function log(html) { $('log').innerHTML = html; }
+
+// ---------- Input ----------
+let drag = null;
+function cellFromEvent(e) {
+  const rect = $('board').getBoundingClientRect();
+  const cs = rect.width / N;
+  const c = Math.floor((e.clientX - rect.left) / cs), r = Math.floor((e.clientY - rect.top) / cs);
+  if (r < 0 || c < 0 || r >= N || c >= N) return null;
+  return [r, c];
+}
+function onDown(e) {
+  if (!B || B.busy || B.over) return;
+  const cell = cellFromEvent(e);
+  if (!cell) return;
+  drag = { start: cell, x: e.clientX, y: e.clientY, moved: false };
+}
+function onMove(e) {
+  if (!drag || drag.moved || B.busy) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  const th = $('board').getBoundingClientRect().width / N * 0.35;
+  if (Math.abs(dx) < th && Math.abs(dy) < th) return;
+  drag.moved = true;
+  const [r, c] = drag.start;
+  const to = Math.abs(dx) > Math.abs(dy) ? [r, c + Math.sign(dx)] : [r + Math.sign(dy), c];
+  clearSelect();
+  if (to[0] >= 0 && to[1] >= 0 && to[0] < N && to[1] < N) attemptSwap([r, c], to);
+}
+function onUp() {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (d.moved || B.busy || B.over) return;
+  tapCell(d.start);
+}
+function clearSelect() {
+  if (B.selected) { const t = B.grid[B.selected[0]][B.selected[1]]; t && t.el && t.el.classList.remove('selected'); }
+  B.selected = null;
+}
+function tapCell([r, c]) {
+  const t = B.grid[r][c];
+  if (!t) return;
+  if (B.selected) {
+    const [sr, sc] = B.selected;
+    if (sr === r && sc === c) {
+      if (isSpecial(t)) { clearSelect(); detonateMove([r, c], null); return; }
+      clearSelect(); return;
+    }
+    if (Math.abs(sr - r) + Math.abs(sc - c) === 1) { clearSelect(); attemptSwap([sr, sc], [r, c]); return; }
+    clearSelect();
+  }
+  if (t.kind === 'barrel') { sfx.bad(); log('Radiation barrels can\u2019t be moved. Match next to them, or use a Critical or RadAway.'); return; }
+  B.selected = [r, c]; t.el.classList.add('selected'); sfx.select();
+}
+const isSpecial = (t) => t && SPECIALS.includes(t.kind);
+
+// ---------- Core mechanics ----------
+async function attemptSwap(a, b) {
+  const ta = B.grid[a[0]][a[1]], tb = B.grid[b[0]][b[1]];
+  if (!ta || !tb || ta.kind === 'barrel' || tb.kind === 'barrel') { sfx.bad(); return; }
+  B.busy = true; clearHint(); updateHUD();
+  swapCells(a, b); sfx.swap();
+  await sleep(220);
+  if (isSpecial(ta) || isSpecial(tb)) {
+    await consumeMove(async () => {
+      const cells = new Set();
+      const queue = [];
+      if (isSpecial(ta)) queue.push({ pos: b, partner: tb });
+      if (isSpecial(tb)) queue.push({ pos: a, partner: ta });
+      const guard = new Set();
+      for (const q of queue) await triggerSpecialAt(q.pos, q.partner, cells, guard);
+      await clearCells(cells, 1, [], true);
+      await cascade(1);
+    });
+    return;
+  }
+  const groups = findGroups();
+  if (!groups.length) {
+    swapCells(a, b); sfx.bad();
+    await sleep(220);
+    B.busy = false; updateHUD(); resetHint();
+    log('No match. Try another swap.');
+    return;
+  }
+  await consumeMove(async () => { await cascade(0, [a, b]); });
+}
+
+async function detonateMove(pos, partner) {
+  B.busy = true; clearHint(); updateHUD();
+  await consumeMove(async () => {
+    const cells = new Set();
+    await triggerSpecialAt(pos, partner, cells);
+    await clearCells(cells, 1, [], true);
+    await cascade(1);
+  });
+}
+
+async function consumeMove(fn) {
+  B.moves++;
+  await fn();
+  if (B.enemyHp <= 0) return win();
+  if (rank('stranger') && Math.random() < 0.1) {
+    await sleep(150); banner('STRANGER!'); beep(220, 0.3, 'sawtooth', 0.06, -100);
+    damageEnemy(20 + B.lv.key);
+    log('A <span class="hl">mysterious stranger</span> fires from the shadows.');
+    await sleep(300);
+    if (B.enemyHp <= 0) return win();
+  }
+  if (rank('life')) heal(rank('life'));
+  B.countdown--;
+  updateHUD();
+  if (B.countdown <= 0) await enemyTurn();
+  if (B.hp <= 0) return lose();
+  if (!hasMoves()) { banner('RESHUFFLE'); await sleep(500); await reshuffle(); }
+  B.busy = false; updateHUD(); resetHint();
+}
+
+function swapCells(a, b) {
+  const g = B.grid;
+  const t = g[a[0]][a[1]]; g[a[0]][a[1]] = g[b[0]][b[1]]; g[b[0]][b[1]] = t;
+  ensureEl(g[a[0]][a[1]], a[0], a[1]); ensureEl(g[b[0]][b[1]], b[0], b[1]);
+}
+
+// Find line runs (3+) and 2x2 squares, merged into groups of the same color.
+function findGroups() {
+  const g = B.grid, runs = [];
+  const col = (r, c) => (g[r][c] && g[r][c].kind === 'tile') ? g[r][c].color : null;
+  for (let r = 0; r < N; r++) {
+    let c = 0;
+    while (c < N) {
+      const k = col(r, c); let e = c + 1;
+      while (k && e < N && col(r, e) === k) e++;
+      if (k && e - c >= 3) runs.push({ dir: 'h', color: k, cells: Array.from({ length: e - c }, (_, i) => [r, c + i]) });
+      c = k ? e : c + 1;
+    }
+  }
+  for (let c = 0; c < N; c++) {
+    let r = 0;
+    while (r < N) {
+      const k = col(r, c); let e = r + 1;
+      while (k && e < N && col(e, c) === k) e++;
+      if (k && e - r >= 3) runs.push({ dir: 'v', color: k, cells: Array.from({ length: e - r }, (_, i) => [r + i, c]) });
+      r = k ? e : r + 1;
+    }
+  }
+  for (let r = 0; r < N - 1; r++) for (let c = 0; c < N - 1; c++) {
+    const k = col(r, c);
+    if (k && col(r, c + 1) === k && col(r + 1, c) === k && col(r + 1, c + 1) === k)
+      runs.push({ dir: 's', color: k, cells: [[r, c], [r, c + 1], [r + 1, c], [r + 1, c + 1]] });
+  }
+  const groups = [];
+  const used = new Array(runs.length).fill(false);
+  for (let i = 0; i < runs.length; i++) {
+    if (used[i]) continue;
+    used[i] = true;
+    const gr = { runs: [runs[i]], color: runs[i].color };
+    let changed = true;
+    while (changed) {
+      changed = false;
+      const set = new Set(gr.runs.flatMap((x) => x.cells.map(([r, c]) => key(r, c))));
+      for (let j = 0; j < runs.length; j++) {
+        if (used[j] || runs[j].color !== gr.color) continue;
+        if (runs[j].cells.some(([r, c]) => set.has(key(r, c)))) { gr.runs.push(runs[j]); used[j] = true; changed = true; }
+      }
+    }
+    const set = new Map();
+    gr.runs.forEach((x) => x.cells.forEach(([r, c]) => set.set(key(r, c), [r, c])));
+    gr.cells = [...set.values()];
+    const lines = gr.runs.filter((x) => x.dir !== 's');
+    gr.maxRun = lines.length ? Math.max(...lines.map((x) => x.cells.length)) : 0;
+    gr.hasH = lines.some((x) => x.dir === 'h'); gr.hasV = lines.some((x) => x.dir === 'v');
+    gr.hasSquare = gr.runs.some((x) => x.dir === 's');
+    groups.push(gr);
+  }
+  return groups;
+}
+
+async function cascade(depthStart, swapPos) {
+  let depth = depthStart;
+  while (true) {
+    const groups = findGroups();
+    if (!groups.length) break;
+    depth++;
+    const cells = new Set();
+    const spawns = [];
+    for (const gr of groups) {
+      gr.cells.forEach(([r, c]) => cells.add(key(r, c)));
+      let kind = null;
+      if (gr.maxRun >= 5) kind = 'nuke';
+      else if (gr.hasH && gr.hasV) kind = 'radaway';
+      else if (gr.maxRun === 4) kind = 'quantum';
+      else if (gr.hasSquare) kind = 'crit';
+      if (kind) {
+        let at = null;
+        if (swapPos) at = swapPos.find(([r, c]) => gr.cells.some(([rr, cc]) => rr === r && cc === c));
+        if (!at) at = gr.cells[Math.floor(gr.cells.length / 2)];
+        spawns.push({ kind, at });
+      }
+    }
+    sfx.match(Math.min(depth, 6));
+    if (depth >= 2) banner(depth >= 4 ? `CHAIN x${depth}!` : `COMBO x${depth}`);
+    const near = new Set();
+    cells.forEach((k) => {
+      const r = Math.floor(k / N), c = k % N;
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dr, dc]) => {
+        const rr = r + dr, cc = c + dc;
+        if (rr >= 0 && cc >= 0 && rr < N && cc < N && B.grid[rr][cc] && B.grid[rr][cc].kind === 'barrel') near.add(key(rr, cc));
+      });
+    });
+    if (rank('buster')) near.forEach((k) => { B.grid[Math.floor(k / N)][k % N].hp = 1; });
+    near.forEach((k) => cells.add(k));
+    await clearCells(cells, depth, spawns);
+    swapPos = null;
+  }
+}
+
+async function triggerSpecialAt(pos, partner, cells, chainGuard = new Set()) {
+  const [r, c] = pos;
+  const t = B.grid[r][c];
+  if (!t || !isSpecial(t) || chainGuard.has(t.id)) return;
+  chainGuard.add(t.id);
+  cells.add(key(r, c));
+  const hit = [];
+  if (t.kind === 'quantum') {
+    sfx.special(); fx('beam', r);
+    log('<span class="hl">Quantum Soda!</span> The whole row fizzes away.');
+    for (let cc = 0; cc < N; cc++) hit.push([r, cc]);
+  } else if (t.kind === 'radaway') {
+    sfx.special(); fx('wave', r, c);
+    let purged = 0;
+    const reach = 1 + rank('chem');
+    for (let rr = 0; rr < N; rr++) for (let cc = 0; cc < N; cc++) if (B.grid[rr][cc] && B.grid[rr][cc].kind === 'barrel') { B.grid[rr][cc].hp = 1; hit.push([rr, cc]); purged++; }
+    for (let dr = -reach; dr <= reach; dr++) for (let dc = -reach; dc <= reach; dc++) { const rr = r + dr, cc = c + dc; if (rr >= 0 && cc >= 0 && rr < N && cc < N) hit.push([rr, cc]); }
+    const h = 6 + 6 * rank('chem');
+    heal(h);
+    log(`<span class="hl">RadAway!</span> Purged ${purged} radiation barrel${purged === 1 ? '' : 's'} and healed ${h}.`);
+  } else if (t.kind === 'nuke') {
+    sfx.special(); fx('flash'); sfx.boom();
+    const color = (partner && partner.kind === 'tile') ? partner.color : COLORS[rnd(COLORS.length)];
+    for (let rr = 0; rr < N; rr++) for (let cc = 0; cc < N; cc++) { const x = B.grid[rr][cc]; if (x && x.kind === 'tile' && x.color === color) hit.push([rr, cc]); }
+    log(`<span class="hl">Mini Nuke!</span> Every ${COLOR_LABEL[color]} tile vaporized.`);
+  } else if (t.kind === 'crit') {
+    sfx.crit(); fx('critflash');
+    const barrels = [];
+    for (let rr = 0; rr < N; rr++) for (let cc = 0; cc < N; cc++) if (B.grid[rr][cc] && B.grid[rr][cc].kind === 'barrel') barrels.push([rr, cc]);
+    const n = Math.min(barrels.length, 3 + rank('critp'));
+    const picked = shuffle(barrels).slice(0, n);
+    picked.forEach(([rr, cc]) => { B.grid[rr][cc].hp = 1; hit.push([rr, cc]); fx('reticle', rr, cc); });
+    const dmg = Math.round((14 + B.lv.key * 0.6) * (1 + 0.5 * rank('critp')) * dmgMult());
+    banner('CRITICAL!');
+    damageEnemy(dmg, true);
+    log(`<span class="hl">Critical strike!</span> ${dmg} damage${n ? ` and ${n} radiation barrel${n === 1 ? '' : 's'} shot to pieces` : ''}.`);
+  }
+  for (const [rr, cc] of hit) {
+    cells.add(key(rr, cc));
+    const x = B.grid[rr][cc];
+    if (isSpecial(x) && !chainGuard.has(x.id)) await triggerSpecialAt([rr, cc], null, cells, chainGuard);
+  }
+  await sleep(280);
+}
+
+function fx(type, r, c) {
+  const board = $('board');
+  const el = document.createElement('div');
+  el.className = 'fx ' + type;
+  const cs = board.getBoundingClientRect().width / N;
+  if (type === 'beam') el.style.top = (r * cs) + 'px';
+  if (type === 'wave') { const s = cs * 6; el.style.width = el.style.height = s + 'px'; el.style.left = ((c + 0.5) * cs - s / 2) + 'px'; el.style.top = ((r + 0.5) * cs - s / 2) + 'px'; }
+  if (type === 'reticle') { el.style.width = el.style.height = cs + 'px'; el.style.left = (c * cs) + 'px'; el.style.top = (r * cs) + 'px'; el.innerHTML = ICONS.crit; }
+  board.appendChild(el);
+  setTimeout(() => el.remove(), 900);
+}
+
+async function clearCells(cells, depth, spawns = [], fromSpecial = false) {
+  const tally = {};
+  const removed = [];
+  const spawnKeys = new Map(spawns.map((s) => [key(s.at[0], s.at[1]), s.kind]));
+  cells.forEach((k) => {
+    const r = Math.floor(k / N), c = k % N;
+    const t = B.grid[r][c];
+    if (!t) return;
+    if (t.kind === 'barrel') {
+      t.hp--;
+      if (t.hp > 0) { const pip = t.el.querySelector('.hp-pip'); pip && (pip.textContent = t.hp); t.el.classList.add('hint'); setTimeout(() => t.el && t.el.classList.remove('hint'), 400); return; }
+      tally.barrel = (tally.barrel || 0) + 1;
+    } else if (t.kind === 'tile') {
+      tally[t.color] = (tally[t.color] || 0) + 1;
+    }
+    removed.push(t);
+    B.grid[r][c] = null;
+  });
+  removed.forEach((t) => t.el && t.el.classList.add('pop'));
+  applyEffects(tally, depth, fromSpecial);
+  await sleep(230);
+  removed.forEach((t) => t.el && t.el.remove());
+  spawnKeys.forEach((kind, k) => {
+    const r = Math.floor(k / N), c = k % N;
+    if (B.grid[r][c]) { B.grid[r][c].el && B.grid[r][c].el.remove(); }
+    const t = makeTile(kind);
+    B.grid[r][c] = t;
+    ensureEl(t, r, c);
+    t.el.animate([{ transform: `translate(calc(${c} * var(--cell)), calc(${r} * var(--cell))) scale(.2)` }, { transform: `translate(calc(${c} * var(--cell)), calc(${r} * var(--cell))) scale(1)` }], { duration: 260, easing: 'ease-out' });
+    floater('player', SPECIAL_NAME[kind] + '!', 'info');
+  });
+  await gravity();
+  updateHUD();
+}
+
+function dmgMult() {
+  let m = 1 + 0.15 * rank('gun');
+  if (rank('rage') && B.hp < B.maxHp * 0.3) m *= 1.5;
+  return m;
+}
+function applyEffects(tally, depth, fromSpecial) {
+  const lv = B.lv;
+  const mult = (1 + (depth - 1) * 0.25) * dmgMult() * (fromSpecial ? 1 + 0.3 * rank('demo') : 1);
+  let dmg = 0, healAmt = 0, caps = 0, vats = 0;
+  for (const [k, n] of Object.entries(tally)) {
+    if (k === 'vault') dmg += n * 3;
+    else if (k === 'ammo') dmg += n * (4 + rank('hoarder')) * (lv.faction === 'mutant' ? 1.5 : 1);
+    else if (k === 'cap') { dmg += n; caps += n * (1 + rank('scrounger')); }
+    else if (k === 'rad') dmg += lv.faction === 'mutant' ? 0 : n * 3 * (lv.faction === 'raider' ? 1.5 : 1);
+    else if (k === 'pip') { dmg += n; vats += n * 6 * (1 + 0.25 * rank('quick')); }
+    else if (k === 'stim') healAmt += n * 2 * (1 + 0.5 * rank('medic'));
+    else if (k === 'barrel') dmg += n * (2 + (rank('buster') >= 2 ? 4 : 0));
+  }
+  if (tally.rad && lv.faction === 'mutant') floater('enemy', 'IMMUNE', 'info');
+  dmg = Math.round(dmg * mult);
+  if (dmg > 0) damageEnemy(dmg);
+  if (healAmt) heal(Math.round(healAmt));
+  if (caps) { campaign.caps += caps; B.capsEarned += caps; }
+  if (vats) B.vats = Math.min(100, B.vats + vats);
+}
+
+function damageEnemy(n, crit) {
+  B.enemyHp -= n;
+  floater('enemy', (crit ? 'CRIT -' : '-') + n, crit ? 'crit' : 'dmg');
+  const p = $('enemy-portrait'); p.classList.remove('hit'); void p.offsetWidth; p.classList.add('hit');
+  updateHUD();
+}
+function heal(n) {
+  const before = B.hp;
+  B.hp = Math.min(B.maxHp, B.hp + n);
+  if (B.hp > before) floater('player', '+' + Math.round(B.hp - before), 'heal');
+  updateHUD();
+}
+
+async function gravity() {
+  const g = B.grid;
+  for (let c = 0; c < N; c++) {
+    let write = N - 1;
+    for (let r = N - 1; r >= 0; r--) {
+      if (g[r][c]) { if (write !== r) { g[write][c] = g[r][c]; g[r][c] = null; } write--; }
+    }
+    let spawnOffset = 0;
+    for (let r = write; r >= 0; r--) {
+      spawnOffset++;
+      const t = makeTile('tile', COLORS[rnd(COLORS.length)]);
+      g[r][c] = t;
+      ensureEl(t, r, c, -spawnOffset);
+    }
+    for (let r = 0; r < N; r++) ensureEl(g[r][c], r, c);
+  }
+  await sleep(260);
+}
+
+async function enemyTurn() {
+  const lv = B.lv;
+  await sleep(200);
+  let msg;
+  if (rank('dodge') && Math.random() < 0.12 * rank('dodge')) {
+    floater('player', 'DODGED', 'info'); beep(880, 0.08, 'triangle', 0.05);
+    msg = `You dodged <span class="hl">${lv.enemy}</span>!`;
+  } else {
+    $('board').classList.remove('shake'); void $('board').offsetWidth; $('board').classList.add('shake');
+    sfx.hurt();
+    const dmg = enemyAtk();
+    B.hp -= dmg; floater('player', '-' + dmg, 'dmg');
+    const pp = $('player-portrait'); pp.classList.remove('hit'); void pp.offsetWidth; pp.classList.add('hit');
+    msg = `<span class="hl">${lv.enemy}</span> attacks for ${dmg}.`;
+  }
+  const barrels = countBarrels();
+  const exposure = Math.round(barrels * Math.max(0, 1 - 0.5 * rank('radres')));
+  if (exposure) { B.hp -= exposure; floater('player', `-${exposure} RAD`, 'dmg'); msg += ` Radiation exposure: -${exposure}.`; }
+  if (lv.steal && campaign.caps > 0) {
+    const s = Math.min(lv.steal, campaign.caps); campaign.caps -= s; B.capsEarned -= s;
+    msg += ` They stole ${s} caps.`;
+  }
+  if (lv.throwN) {
+    const placed = placeBarrels(lv.throwN, false);
+    placed.forEach(([r, c]) => ensureEl(B.grid[r][c], r, c, -2));
+    msg += ` Hurled ${placed.length} radiation barrel${placed.length === 1 ? '' : 's'}!`;
+  }
+  if (B.hp <= 0 && rank('lastStand') && !B.lastStandUsed) {
+    B.lastStandUsed = true; B.hp = 1; banner('LAST STAND'); msg += ' <span class="hl">Last Stand</span> keeps you on your feet!';
+  }
+  log(msg);
+  B.countdown = lv.every;
+  updateHUD();
+  await sleep(350);
+  await cascade(0);
+}
+
+async function vatsStrike() {
+  if (!B || B.busy || B.over || B.vats < 100) return;
+  B.busy = true; clearHint(); B.vats = 0; updateHUD();
+  banner('V.A.T.S.');
+  sfx.special();
+  const shots = 3 + rank('sniper');
+  for (let i = 0; i < shots; i++) { await sleep(240); beep(900 - i * 120, 0.08, 'square', 0.06); damageEnemy(Math.round((10 + B.lv.key * 0.2) * dmgMult())); }
+  log(`<span class="hl">V.A.T.S. strike</span> lands ${shots} targeted shots. No move spent.`);
+  if (B.enemyHp <= 0) return win();
+  B.busy = false; updateHUD(); resetHint();
+}
+
+function hasMoves() { return !!findMove(); }
+function findMove() {
+  const g = B.grid;
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (isSpecial(g[r][c])) return [[r, c], [r, c]];
+  const dirs = [[0, 1], [1, 0]];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) for (const [dr, dc] of dirs) {
+    const rr = r + dr, cc = c + dc;
+    if (rr >= N || cc >= N) continue;
+    const a = g[r][c], b = g[rr][cc];
+    if (!a || !b || a.kind !== 'tile' || b.kind !== 'tile') continue;
+    g[r][c] = b; g[rr][cc] = a;
+    const ok = matchAt(r, c) || matchAt(rr, cc);
+    g[r][c] = a; g[rr][cc] = b;
+    if (ok) return [[r, c], [rr, cc]];
+  }
+  return null;
+}
+function matchAt(r, c) {
+  const g = B.grid, t = g[r][c];
+  if (!t || t.kind !== 'tile') return false;
+  const same = (rr, cc) => rr >= 0 && cc >= 0 && rr < N && cc < N && g[rr][cc] && g[rr][cc].kind === 'tile' && g[rr][cc].color === t.color;
+  let h = 1, v = 1;
+  for (let i = c - 1; same(r, i); i--) h++;
+  for (let i = c + 1; same(r, i); i++) h++;
+  for (let i = r - 1; same(i, c); i--) v++;
+  for (let i = r + 1; same(i, c); i++) v++;
+  if (h >= 3 || v >= 3) return true;
+  for (const [dr, dc] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) if (same(r + dr, c) && same(r, c + dc) && same(r + dr, c + dc)) return true;
+  return false;
+}
+async function reshuffle() {
+  let tries = 0;
+  do {
+    const tiles = [];
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (B.grid[r][c].kind === 'tile') tiles.push(B.grid[r][c]);
+    const colors = shuffle(tiles.map((t) => t.color));
+    tiles.forEach((t, i) => { t.color = colors[i]; });
+    tries++;
+  } while ((findGroups().length || !hasMoves()) && tries < 50);
+  if (tries >= 50) { initGrid(); renderBoard(true); return; }
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const t = B.grid[r][c];
+    if (t.kind === 'tile') { t.el.className = `tile k-${t.color}`; t.el.querySelector('.inner').innerHTML = ICONS[t.color]; t.el.setAttribute('aria-label', COLOR_LABEL[t.color]); }
+  }
+  await sleep(200);
+}
+
+function clearHint() { clearTimeout(B && B.hintTimer); document.querySelectorAll('.tile.hint').forEach((e) => e.classList.remove('hint')); }
+function resetHint() {
+  clearHint();
+  B.hintTimer = setTimeout(() => {
+    if (!B || B.busy || B.over) return;
+    const m = findMove();
+    if (m) m.forEach(([r, c]) => B.grid[r][c].el.classList.add('hint'));
+  }, 7000);
+}
+
+// ---------- End states ----------
+function starsFor() {
+  const pct = B.hp / B.maxHp;
+  return pct >= 0.65 ? 3 : pct >= 0.35 ? 2 : 1;
+}
+async function win() {
+  B.over = true; B.busy = true; clearHint(); updateHUD();
+  sfx.win(); banner('VICTORY');
+  await sleep(900);
+  const lv = B.lv;
+  const stars = starsFor();
+  const before = victories();
+  const bonus = Math.round((15 + lv.key * 3 + (lv.boss ? 30 : 0)) * (1 + 0.25 * rank('fortune')));
+  campaign.caps += bonus;
+  campaign.stars[lv.key] = Math.max(campaign.stars[lv.key], stars);
+  const firstClear = campaign.unlocked === lv.key + 1;
+  if (firstClear && campaign.unlocked < TOTAL) campaign.unlocked++;
+  const newlyUnlocked = PERKS.filter((p) => p.unlock > before && p.unlock <= victories());
+  const next = ALL_LEVELS[lv.key + 1];
+  const regionDone = lv.boss && firstClear;
+  const finale = lv.key === TOTAL - 1;
+  const offers = supplyDropOffers();
+  const starHTML = [0, 1, 2].map((i) => `<span class="${i < stars ? '' : 'off'}">★</span>`).join('');
+  const body = `<div class="result-stars">${starHTML}</div>
+    <p>${lv.enemy} defeated in ${B.moves} moves with ${Math.ceil(B.hp)} HP left. Salvage bonus: <b style="color:var(--amber)">+${bonus} caps</b>.</p>
+    ${regionDone && !finale ? `<p style="color:var(--green)">${REGIONS[lv.region].name} secured. The road to <b>${REGIONS[lv.region + 1].name}</b> is open.</p>` : ''}
+    ${finale ? '<p style="color:var(--green)">The Citadel falls. From Vault 101 to the last mutant stronghold, the wasteland remembers your name.</p>' : ''}
+    ${newlyUnlocked.length ? `<p class="unlock-note">New perk${newlyUnlocked.length > 1 ? 's' : ''} unlocked: <b>${newlyUnlocked.map((p) => p.name).join(', ')}</b></p>` : ''}
+    <div class="section-label">SUPPLY DROP · 20% OFF · <span id="drop-caps">${campaign.caps}</span> CAPS</div>
+    <div class="perk-list" id="drop-list"></div>
+    ${saveBoxHTML(persistSave())}`;
+  const actions = [{ label: 'MAP', onClick: toMap }];
+  if (next) actions.push({ label: '> NEXT BATTLE', primary: true, onClick: () => startBattle(next.key) });
+  else actions.push({ label: '> REPLAY FINALE', primary: true, onClick: () => startBattle(lv.key) });
+  modal(finale ? 'WASTELAND SAVED' : 'VICTORY', body, actions);
+  const renderDrop = () => {
+    const list = $('drop-list');
+    if (!list) return;
+    list.innerHTML = offers.length ? offers.map((p) => perkRowHTML(p, 0.8)).join('') : '<p class="trait" style="display:block">Every unlocked perk is maxed. Keep fighting to unlock more.</p>';
+    $('drop-caps').textContent = campaign.caps;
+    bindPerkButtons(list, renderDrop);
+  };
+  renderDrop();
+  bindSaveBox();
+}
+async function lose() {
+  B.over = true; B.busy = true; clearHint(); updateHUD();
+  sfx.lose(); banner('YOU DIED');
+  await sleep(900);
+  modal('FLATLINED', `<p>${B.lv.enemy} got the better of you. ${B.enemyHp > 0 ? `Enemy had ${Math.ceil(B.enemyHp)} HP left.` : ''}</p>
+    <p>Tip: build 2x2 squares for Criticals to shoot down barrels, and save V.A.T.S. for when the enemy is about to strike. Spend caps on perks from the map.</p>`,
+    [{ label: 'MAP', onClick: toMap }, { label: 'PERKS', onClick: () => { toMap(); openPerks(); } }, { label: '> TRY AGAIN', primary: true, onClick: () => startBattle(B.lv.key) }]);
+}
+function toMap() {
+  if (B) { clearHint(); B.over = true; }
+  persistSave();
+  buildMap(); renderPanel(); show('screen-map');
+}
+
+// ---------- Wire up ----------
+function init() {
+  $('title-emblem').innerHTML = ICONS.vault;
+  $('title-icons').innerHTML = ['cap', 'rad', 'pip', 'crit', 'quantum', 'radaway', 'stim', 'ammo'].map((k) => `<div>${ICONS[k]}</div>`).join('');
+  $('brand-ico').innerHTML = ICONS.vault;
+  $('caps-ico').innerHTML = ICONS.cap;
+  $('caps-ico2').innerHTML = ICONS.cap;
+  const openManual = (after) => modal('FIELD MANUAL', manualHTML(), [{ label: '> UNDERSTOOD', primary: true, onClick: after }]);
+  $('btn-start').addEventListener('click', () => {
+    beep(440, 0.05);
+    if (!campaign.seenManual) { campaign.seenManual = true; openManual(toMap); } else toMap();
+  });
+  $('btn-howto').addEventListener('click', () => { campaign.seenManual = true; openManual(); });
+  $('btn-howto2').addEventListener('click', () => openManual());
+  $('btn-perks').addEventListener('click', openPerks);
+  $('btn-save').addEventListener('click', openSaveModal);
+  $('btn-continue').addEventListener('click', openContinue);
+  const hm = /save=([A-Z0-9-]+)/i.exec(location.hash || '');
+  let restored = hm && decodeSave(hm[1]);
+  if (restored && STORE) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ } }
+  if (!restored && STORE) { try { restored = decodeSave(STORE.load()); } catch (e) { restored = null; } }
+  if (restored) { applySave(restored); persistSave(); if (restored.unlocked > 1 || restored.caps > 0) $('btn-start').textContent = '> RESUME CAMPAIGN'; }
+  $('btn-sound').addEventListener('click', () => { campaign.sound = !campaign.sound; $('btn-sound').textContent = 'SND:' + (campaign.sound ? 'ON' : 'OFF'); });
+  $('btn-retreat').addEventListener('click', () => {
+    if (B && B.over) return toMap();
+    modal('RETREAT?', '<p>Fall back to the map? Progress in this battle will be lost.</p>', [{ label: 'STAY' }, { label: '> RETREAT', primary: true, onClick: toMap }]);
+  });
+  $('btn-vats').addEventListener('click', vatsStrike);
+  const board = $('board');
+  board.addEventListener('pointerdown', (e) => { board.setPointerCapture && board.setPointerCapture(e.pointerId); onDown(e); });
+  board.addEventListener('pointermove', onMove);
+  board.addEventListener('pointerup', onUp);
+  board.addEventListener('pointercancel', () => { drag = null; });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('modal').hidden) closeModal(); });
+}
+init();
+
+// ---------- Test hooks ----------
+window.render_game_to_text = () => {
+  const screen = document.querySelector('.screen.active').id;
+  if (!B || screen !== 'screen-battle') return JSON.stringify({ screen, caps: campaign.caps, unlocked: campaign.unlocked, region: campaign.region, victories: victories(), perks: campaign.perks });
+  const abbrev = { vault: 'V', cap: 'C', rad: 'R', pip: 'P', stim: 'S', ammo: 'A', quantum: 'Q', radaway: 'W', nuke: 'N', crit: 'X', barrel: 'B' };
+  return JSON.stringify({
+    screen, level: B.lv.key, name: B.lv.name, enemyHp: B.enemyHp, hp: B.hp, countdown: B.countdown, vats: B.vats, moves: B.moves, busy: B.busy, over: B.over,
+    board: B.grid.map((row) => row.map((t) => t ? abbrev[t.kind === 'tile' ? t.color : t.kind] : '.').join(''))
+  });
+};
+window.__wm = {
+  get B() { return B; }, campaign, ALL_LEVELS, PERKS, findMove, attemptSwap, startBattle, findGroups, encodeSave, decodeSave,
+  setTile(r, c, kind) { const t = B.grid[r][c]; t.el && t.el.remove(); const n = COLORS.includes(kind) ? makeTile('tile', kind) : makeTile(kind); B.grid[r][c] = n; ensureEl(n, r, c); }
+};
+})();
+
+</script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
 </script>
